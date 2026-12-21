@@ -2,7 +2,19 @@
 
 A blue-toned Hyprland desktop for Linux: a small custom Quickshell shell, matching terminal and launcher themes, and a kew music player layout made for the Kuura palette.
 
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
+![Compositor: Hyprland](https://img.shields.io/badge/compositor-Hyprland-4f8cc9)
+![Shell: Quickshell](https://img.shields.io/badge/shell-Quickshell-5b9bd5)
+
 ![MikasaUI desktop](assets/screenshots/hero.png)
+
+## About
+
+MikasaUI is a personal Hyprland setup built around a soft blue palette. The bar, quick settings, sidebar, notification centre and lock screen are a compact Quickshell shell written in QML, not a full desktop environment. The Hyprland side uses the Lua configuration provider, and the terminal, launcher and music player are themed to match.
+
+The repository packages the setup as it runs day to day: install it with `install.sh`, adjust the default apps in `variables.lua`, and swap the demo wallpaper for your own. See [Features](#features) for what is included and [Requirements](#requirements) for what needs to be installed first.
+
+**Topics:** `#hyprland` `#quickshell` `#wayland` `#dotfiles` `#kew` `#qml` `#linux-desktop` `#desktop-setup`
 
 ## Features
 
