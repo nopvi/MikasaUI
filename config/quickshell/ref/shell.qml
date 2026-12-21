@@ -8,7 +8,7 @@ ShellRoot {
     Background {}
     Bar { theme: theme }
     Sidebar { theme: theme }
-    LockScreen {}
+    LockScreen { theme: theme }
 
     IpcHandler {
         target: "media"

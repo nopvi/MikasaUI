@@ -25,7 +25,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
-- **Lock screen**: PAM-backed session lock (`WlSessionLock`) with clock and password prompt.
+- **Lock screen**: PAM-backed session lock (`WlSessionLock`) with a softly blurred wallpaper, capsule header, large clock and date, and a frosted glass login card with a password visibility toggle.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
 - **Frosted-glass windows**: every regular application window is semi-transparent (85% active, 80% inactive by default) with a blurred backdrop behind it, while the window content stays sharp; games, xwayland popups and Quickshell surfaces stay opaque.
 - **kew integration**: floating terminal music player on `special:music`, custom layout, Kuura theme and MPRIS controls in the shell.
@@ -46,6 +46,10 @@ The repository packages the setup as it runs day to day: install it with `instal
 | Synced media pill | Session menu |
 | --- | --- |
 | ![Media pill showing album art and a synced lyric](assets/screenshots/media-lyrics.png) | ![Session menu with Log out, Restart and Shut down](assets/screenshots/session-menu.png) |
+
+| Lock screen |
+| --- |
+| ![Lock screen with blurred wallpaper, large clock and frosted login card](assets/screenshots/lock-screen.png) |
 
 <p align="center">
   <img src="assets/screenshots/kew.png" alt="kew music player in the Kuura theme" width="560">
@@ -161,7 +165,7 @@ Press the same recording shortcut again (or run `~/.local/bin/qs-record` with an
 
 ### Lock screen
 
-`Super + L` locks the session through Quickshell's PAM context. `Super + Alt + L` restarts the shell and locks again if the shell was stopped. Check that PAM authentication works on your system before relying on it.
+`Super + L` locks the session through Quickshell's PAM context, and `Super + Alt + L` restarts the shell and locks again if it was stopped. The lock screen blurs and tints the active wallpaper, shows the current time and date in the same capsule style as the bar, and presents a glass login card for the current user. Type a password and press Enter (or click Unlock); the eye button toggles password visibility, and a failed attempt clears the field with a short inline error. Check that PAM authentication works on your system before relying on it.
 
 ### Other helpers
 
@@ -270,7 +274,8 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/quickshell/ref/ShellState.qml` | Active MPRIS player selection, playback controls and shared shell state |
 | `~/.config/quickshell/ref/Bar.qml` | Top bar, media pill with synced lyrics and quick settings popups |
 | `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card and notification server |
-| `~/.config/quickshell/ref/LockScreen.qml` | Lock screen and PAM input |
+| `~/.config/quickshell/ref/LockScreen.qml` | Lock screen session lock and PAM authentication |
+| `~/.config/quickshell/ref/LockSurface.qml` | Lock screen layout, blurred wallpaper, clock and password card |
 | `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
 | `~/.config/foot/foot.ini`, `kuura.ini` | Default terminal and kew terminal styling |
 | `~/.config/fish/functions/fish_greeting.fish` | Terminal startup banner (fish greeting) |
