@@ -7,6 +7,7 @@ PanelWindow {
 
     required property var theme
 
+    property real motionProgress: ShellState.recordingActive ? 1 : 0
     readonly property string audioLabel: ShellState.recordingAudioLabel(ShellState.recordingAudio)
     readonly property string elapsedText: {
         const total = Math.max(0, ShellState.recordingElapsed);
@@ -22,15 +23,28 @@ PanelWindow {
     margins.left: Math.round((screen.width - implicitWidth) / 2)
     implicitWidth: 356
     implicitHeight: 58
-    visible: ShellState.recordingActive
+    visible: root.motionProgress > 0
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "ref-recording"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
+    Behavior on motionProgress {
+        NumberAnimation {
+            duration: ShellState.recordingActive ? 360 : 240
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
+        }
+    }
+
     Rectangle {
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
+        y: (1 - root.motionProgress) * 16
+        opacity: root.motionProgress
+        scale: 0.96 + 0.04 * root.motionProgress
+        transformOrigin: Item.Bottom
         radius: 19
         color: root.theme.panelBg
         border.width: 1

@@ -24,6 +24,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist. While a track plays, the bar periodically checks the player's real MPRIS `Position` so lyrics stay aligned even when Spotify reports a stale position on track changes.
 - **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
+- **Fluid panel motion**: the sidebar slides and fades in from the screen edge, quick settings settle into place from the bar, and the recording controls rise from the bottom with matching easing.
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, screenshot and recording buttons with audio modes (mute, system, microphone, system + microphone), a Do Not Disturb switch and the notification centre.
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with a softly blurred wallpaper, capsule header, large clock and date, and a frosted glass login card with a password visibility toggle.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
@@ -353,7 +354,7 @@ MikasaUI builds on the work of these projects (see [CREDITS.md](CREDITS.md) for 
 
 - [Hyprland](https://hypr.land) — Wayland compositor and Lua configuration API.
 - [Quickshell](https://quickshell.outfoxxed.me) — QtQuick shell toolkit powering the bar, sidebar, notifications and lock screen.
-- [Caelestia Shell](https://github.com/caelestia-dots/shell) — base Hyprland Lua configuration and the animation timing values used for the quick settings popup transitions (GPL-3.0).
+- [Caelestia Shell](https://github.com/caelestia-dots/shell) — base Hyprland Lua configuration and inspiration for the edge-aware panel motion and animation timing (GPL-3.0).
 - [rxi/json.lua](https://github.com/rxi/json.lua) — JSON decoder used by the special workspace toggle helper (MIT).
 - [kew](https://github.com/ravachol/kew) — terminal music player; layout and theme format, with a custom Kuura layout and theme included here.
 - [LRCLIB](https://lrclib.net) — community synced-lyrics database queried on demand by `qs-lyrics`; no lyric text is bundled in this repository.

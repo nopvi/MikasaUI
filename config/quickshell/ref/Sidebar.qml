@@ -12,6 +12,7 @@ PanelWindow {
     required property var theme
 
     property bool open: false
+    property real panelOffset: open ? 0 : 1
     property var notifications: []
     property string pendingCaptureAction: ""
     readonly property string currentAudioMode: ShellState.recordingActive ? ShellState.recordingAudio : ShellState.recordAudioMode
@@ -191,6 +192,14 @@ PanelWindow {
         root.open = !root.open;
     }
 
+    Behavior on panelOffset {
+        NumberAnimation {
+            duration: root.open ? 430 : 280
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1]
+        }
+    }
+
     screen: Quickshell.screens[0]
     anchors.top: true
     anchors.right: true
@@ -200,7 +209,7 @@ PanelWindow {
     implicitHeight: theme.sidebarHeight
     exclusiveZone: 0
     color: "transparent"
-    visible: root.open
+    visible: root.panelOffset < 1
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "ref-sidebar"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -247,7 +256,13 @@ PanelWindow {
     Rectangle {
         id: panel
 
-        anchors.fill: parent
+        width: parent.width
+        height: parent.height
+        x: root.panelOffset * 24
+        opacity: Math.max(0, Math.min(1, 1 - root.panelOffset))
+        scale: 0.985 + 0.015 * (1 - root.panelOffset)
+        transformOrigin: Item.TopRight
+        enabled: root.open
         radius: 22
         color: root.theme.panelBg
         border.width: 1
