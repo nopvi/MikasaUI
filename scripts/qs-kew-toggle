@@ -3,6 +3,10 @@ set -eu
 
 export PATH="$HOME/.local/bin:$PATH"
 
+# Park hidden kew windows on a separate hidden special workspace so toggling
+# never opens the music special workspace or blurs the current desktop.
+hidden_ws="special:kew-hidden"
+
 info=$(hyprctl clients -j | python3 -c '
 import json, sys
 try:
@@ -22,17 +26,34 @@ try:
 except Exception:
     print("")
 ')
+active_ws=$(hyprctl monitors -j | python3 -c '
+import json, sys
+try:
+    monitors = json.load(sys.stdin)
+    focused = next((m for m in monitors if m.get("focused")), monitors[0] if monitors else None)
+    if focused:
+        print((focused.get("activeWorkspace") or {}).get("name", ""))
+except Exception:
+    pass
+')
 
 if [ -n "$info" ]; then
     addr=${info%%|*}
     workspace=${info#*|}
-    if [ "$workspace" = "special:music" ] && [ "$active_class" = "kew" ]; then
-        hyprctl dispatch 'hl.dsp.workspace.toggle_special("music")' >/dev/null
+    if [ "$active_class" = "kew" ]; then
+        hyprctl dispatch "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"$hidden_ws\", follow = false })" >/dev/null
     else
+        if [ -n "$active_ws" ] && [ "$workspace" != "$active_ws" ]; then
+            hyprctl dispatch "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"$active_ws\", follow = false })" >/dev/null
+        fi
         hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
     fi
     exit 0
 fi
 
+if pgrep -x kew >/dev/null 2>&1; then
+    exit 0
+fi
+
 cmd="foot --app-id=kew -c \"$HOME/.config/foot/kuura.ini\" -e \"$HOME/.local/bin/qs-kew\""
-hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]], { workspace = \"special:music\" })" >/dev/null
+hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]])" >/dev/null

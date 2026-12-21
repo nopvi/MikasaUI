@@ -110,12 +110,6 @@ local function default_config()
             whatsapp = { enable = true, match = { { class = "whatsapp" } }, move = true },
         },
         music = {
-            kew = {
-                enable = true,
-                match = { { class = "kew" } },
-                command = { "foot", "--app-id=kew", "-c", home .. "/.config/foot/kuura.ini", "-e", home .. "/.local/bin/qs-kew" },
-                move = true,
-            },
             spotify = {
                 enable  = true,
                 match   = { { class = "Spotify" }, { initial_title = "Spotify" }, { initial_title = "Spotify Free" } },

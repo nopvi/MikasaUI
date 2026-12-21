@@ -28,7 +28,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with a softly blurred wallpaper, capsule header, large clock and date, and a frosted glass login card with a password visibility toggle.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
 - **Frosted-glass windows**: every regular application window is semi-transparent (85% active, 80% inactive by default) with a blurred backdrop behind it, while the window content stays sharp; games, xwayland popups and Quickshell surfaces stay opaque.
-- **kew integration**: floating terminal music player on `special:music`, custom layout, Kuura theme and MPRIS controls in the shell.
+- **kew integration**: floating terminal music player with custom layout, Kuura theme and MPRIS controls in the shell.
 - **Screenshots and recording**: save straight to the XDG pictures/videos directory (`~/Gambar` and `~/Video` on Indonesian locales, `~/Pictures` and `~/Videos` otherwise).
 - **Small helper scripts**: clipboard history picker, emoji picker, window switcher, session menu, power profile menu, calendar popup and system monitor output.
 - **Self-contained configs**: no external Caelestia runtime dependency is required to run the packaged configuration.
@@ -143,9 +143,9 @@ The default terminal is foot running fish. On startup fish prints the MikasaUI b
 
 ### Music player (`kew`)
 
-`Super + K` opens or hides kew on its floating window. It launches through `~/.local/bin/qs-kew`, which plays `~/Musik/Claudio Constantini/Kuura/01 - Kuura.mp3` or `~/Music/Claudio Constantini/Kuura/01 - Kuura.mp3` when present and otherwise opens kew normally. Set `KEW_TRACK=/path/to/file` to choose another startup track.
+`Super + M` (or `Super + K`) opens or hides kew as a floating window on the current workspace without switching to a special workspace, so the desktop behind it stays as it is. It launches through `~/.local/bin/qs-kew`, which plays `~/Musik/Claudio Constantini/Kuura/01 - Kuura.mp3` or `~/Music/Claudio Constantini/Kuura/01 - Kuura.mp3` when present and otherwise opens kew normally. Set `KEW_TRACK=/path/to/file` to choose another startup track.
 
-The Kuura layout lives in `~/.config/kew/layouts/current.layout` with the alternate variant in `alt.layout`; the colour theme is `~/.config/kew/themes/kuura.theme`. `Super + M` toggles the `special:music` workspace directly. kew publishes MPRIS metadata (including extracted cover art), which feeds the bar pill and the sidebar media card. Add an `.lrc` file with the same name next to a local track to supply synced lyrics yourself; otherwise `qs-lyrics` looks the track up on LRCLIB.
+The Kuura layout lives in `~/.config/kew/layouts/current.layout` with the alternate variant in `alt.layout`; the colour theme is `~/.config/kew/themes/kuura.theme`. When hidden, kew is parked on a hidden `special:kew-hidden` placeholder workspace and brought back to the active workspace next time. kew publishes MPRIS metadata (including extracted cover art), which feeds the bar pill and the sidebar media card. Add an `.lrc` file with the same name next to a local track to supply synced lyrics yourself; otherwise `qs-lyrics` looks the track up on LRCLIB.
 
 ### Screenshots and screen recording
 
@@ -193,7 +193,7 @@ $QS ipc call session lock
 | `Super + Space` | Open launcher (fuzzel) |
 | `Super + N` / `Super + Shift + N` | Toggle sidebar / Do Not Disturb |
 | `Ctrl + Alt + C` | Clear notifications |
-| `Super + K` | Toggle or focus kew music player |
+| `Super + M` / `Super + K` | Toggle or focus kew music player |
 | `Ctrl + Alt + Delete` | Session menu |
 | `Super + L` / `Super + Alt + L` | Lock screen / restart shell and lock |
 | `Super + Shift + L` | Suspend then hibernate |
@@ -228,7 +228,8 @@ $QS ipc call session lock
 | `Super + Page_Down` / `Page_Up`, `Super + mouse_down` / `mouse_up`, `Ctrl + Super + Right` / `Left` | Next / previous workspace |
 | `Ctrl + Super + mouse_down` / `mouse_up` | Next / previous workspace group |
 | `Super + Alt + Page_Down` / `Page_Up`, `Ctrl + Super + Shift + Right` / `Left` | Move window to next / previous workspace |
-| `Super + S` / `Super + M` / `Super + D` / `Super + R` | Toggle special workspace / music / communication / todo |
+| `Super + S` / `Super + D` / `Super + R` | Toggle special workspace / communication / todo |
+| `Super + Alt + M` | Toggle music special workspace (Spotify, Feishin) |
 | `Ctrl + Shift + Escape` | Toggle system monitor workspace |
 | `Super + Alt + S`, `Ctrl + Super + Shift + Up` | Move window to special workspace |
 | `Ctrl + Super + Shift + Down` | Move window from special workspace |
