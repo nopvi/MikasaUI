@@ -40,7 +40,10 @@ local todo_app_tag = "todo_app"
 ----------------------
 
 -- Apply default opacity to all windows except fullscreen
-hl.window_rule({ match = { fullscreen = false }, opacity = vars.windowOpacity .. " override" })
+hl.window_rule({
+    match = { fullscreen = false },
+    opacity = vars.windowOpacity .. " override " .. vars.windowInactiveOpacity .. " override",
+})
 
 -- Center all floating windows except xwayland windows (xwayland popups count as windows)
 hl.window_rule({ match = { float = true, xwayland = false }, center = true })
@@ -59,15 +62,10 @@ hl.window_rule({
 ---- Tagged rules ----
 ----------------------
 
--- Opaque apps
+-- Opaque shell surfaces. App windows stay translucent with blur; games are
+-- covered by game_tag further down.
 tagged_rule(opaque_tag, {
-    "foot",                          -- Terminal
-    "equibop",                       -- Discord client
-    "org.quickshell",                -- Quickshell
-    "feh|imv|swappy",                -- Image viewers
-    "krita|gimp|inkscape|darktable", -- Image editors
-    "resolve|kdenlive|shotcut",      -- Video editors
-    "blender|godot",                 -- 3D editors
+    "org.quickshell",                -- Quickshell layer panels
 }, "class")
 
 
@@ -171,7 +169,6 @@ hl.window_rule({
     rounding   = 10,
     border_size = 0,
     no_dim     = true,
-    opacity    = "1.0 override",
 })
 hl.window_rule({
     match = { class = "qs-btop" },

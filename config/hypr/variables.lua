@@ -40,7 +40,8 @@ return {
     singleWindowGapsOut        = 20,
 
     -- Window styling
-    windowOpacity              = 0.90,
+    windowOpacity              = 0.85,
+    windowInactiveOpacity      = 0.80,
     windowRounding             = 14,
     windowRoundingPower        = 2.0,
     windowBorderSize           = 2,

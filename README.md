@@ -25,6 +25,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card with playback controls, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with clock and password prompt.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
+- **Frosted-glass windows**: every regular application window is semi-transparent (85% active, 80% inactive by default) with a blurred backdrop behind it, while the window content stays sharp; games, xwayland popups and Quickshell surfaces stay opaque.
 - **kew integration**: floating terminal music player on `special:music`, custom layout, Kuura theme and MPRIS controls in the shell.
 - **Screenshots and recording**: save straight to the XDG pictures/videos directory (`~/Gambar` and `~/Video` on Indonesian locales, `~/Pictures` and `~/Videos` otherwise).
 - **Small helper scripts**: clipboard history picker, emoji picker, window switcher, session menu, power profile menu, calendar popup and system monitor output.
@@ -254,7 +255,7 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 
 | Path | Purpose |
 | --- | --- |
-| `~/.config/hypr/variables.lua` | Gaps, blur, shadows, bindings, default apps, cursor settings |
+| `~/.config/hypr/variables.lua` | Gaps, blur, window opacity, shadows, bindings, default apps, cursor settings |
 | `~/.config/hypr/user-vars.lua` | Optional table of overrides merged over `variables.lua` |
 | `~/.config/hypr/user-config.lua` | Optional Lua file loaded last for raw Hyprland overrides |
 | `~/.config/hypr/scheme/current.lua` | Active palette used by Hyprland borders and groups (`default.lua` is the fallback seed) |
@@ -309,6 +310,7 @@ MikasaUI/
 ## Notes and limitations
 
 - The bar, sidebar and lockscreen are written for the first monitor (`Quickshell.screens[0]`).
+- Window transparency and blur are applied by Hyprland to all regular app windows, so only the backdrop seen through a window is blurred and the content stays crisp. Fullscreen windows, games, xwayland popups and Quickshell surfaces stay opaque. Adjust `windowOpacity` and `windowInactiveOpacity` in `variables.lua` to taste; `foot.ini` keeps `alpha=1.0` so opacity is not applied twice to terminals.
 - The kew layout is tuned for the floating 800x685 window (about 42% x 63% of a 1920x1080 screen). At other resolutions the window rule scales the window, but the terminal layout may need small adjustments.
 - `qs-kew` picks up the demo track from German or English `Musik`/`Music` paths; otherwise kew opens with its normal library.
 - `qs-ref-restart` relies on `qs -n` to avoid duplicate instances. If Quickshell is not running, the normal Hyprland autostart command starts it on the next login.
