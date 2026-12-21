@@ -92,7 +92,7 @@ check_dependencies() {
         missing+=("kew")
     fi
 
-    for cmd in ydotool ydotoold gnome-keyring-daemon trash-empty mpris-proxy gsettings cal; do
+    for cmd in ydotool ydotoold gnome-keyring-daemon trash-empty mpris-proxy gsettings cal fastfetch; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
             optional_missing+=("$cmd")
         fi
@@ -210,6 +210,7 @@ fi
 install_dir "$REPO_DIR/config/quickshell/ref" "$CONFIG_DIR/quickshell/ref"
 install_dir "$REPO_DIR/config/foot" "$CONFIG_DIR/foot"
 install_dir "$REPO_DIR/config/fuzzel" "$CONFIG_DIR/fuzzel"
+install_file "$REPO_DIR/config/fish/functions/fish_greeting.fish" "$CONFIG_DIR/fish/functions/fish_greeting.fish" 644
 
 install_file "$REPO_DIR/config/kew/kewrc" "$CONFIG_DIR/kew/kewrc" 644
 install_file "$REPO_DIR/config/kew/layouts/current.layout" "$CONFIG_DIR/kew/layouts/current.layout" 644

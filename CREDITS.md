@@ -38,6 +38,7 @@ MikasaUI is a personal desktop setup assembled from custom configuration plus wo
 
 - [foot](https://codeberg.org/dnkl/foot) — Wayland terminal
 - [fuzzel](https://codeberg.org/dnkl/fuzzel) — application launcher
+- [fastfetch](https://github.com/fastfetch-cli/fastfetch) — system summary shown in the terminal greeting
 - [grim](https://sr.ht/~emersion/grim), [slurp](https://github.com/emersion/slurp), [swappy](https://github.com/jtheoof/swappy) — screenshots and annotation
 - [gpu-screen-recorder](https://git.dec05eba.com/gpu-screen-recorder) — screen recording
 - [wl-clipboard](https://github.com/bugaevc/wl-clipboard), [cliphist](https://github.com/sentriz/cliphist), [ydotool](https://github.com/ReimuNotMoe/ydotool) — clipboard and paste automation

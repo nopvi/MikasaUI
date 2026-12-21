@@ -19,6 +19,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 ## Features
 
 - **Custom Quickshell shell** (`ref`): top bar, media pill, quick settings popups, right sidebar, notification center and lock screen.
+- **Terminal startup banner**: fish greets you with a MikasaUI ASCII banner and a compact `fastfetch` summary when `fastfetch` is installed.
 - **Top bar**: workspace pills, active window title (click to switch windows), MPRIS now-playing pill, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card with playback controls, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
@@ -63,7 +64,7 @@ sudo pacman -S --needed \
   ttf-rubik-vf ttf-material-symbols-variable ttf-jetbrains-mono-nerd
 ```
 
-Optional applications referenced by the default keybinds and rules: `firefox`, `codium`, `thunar`, `btop`, `spicetify` and Spotify. The helper scripts fall back to system binaries when `~/.local/opt/quickshell` or `~/.local/opt/kew` are not present.
+Optional applications referenced by the default keybinds and rules: `firefox`, `codium`, `thunar`, `btop`, `fastfetch`, `spicetify` and Spotify. The helper scripts fall back to system binaries when `~/.local/opt/quickshell` or `~/.local/opt/kew` are not present.
 
 Other distributions work if the equivalent commands are available, but note that:
 
@@ -81,7 +82,7 @@ cd MikasaUI
 The installer:
 
 - checks for required commands and warns about missing optional tools and fonts;
-- copies `config/hypr` to `~/.config/hypr`, `config/quickshell/ref` to `~/.config/quickshell/ref`, `config/foot`, `config/fuzzel` and the kew layout/theme files to `~/.config/kew`;
+- copies `config/hypr` to `~/.config/hypr`, `config/quickshell/ref` to `~/.config/quickshell/ref`, `config/foot`, `config/fuzzel`, the fish greeting to `~/.config/fish/functions/fish_greeting.fish` and the kew layout/theme files to `~/.config/kew`;
 - installs the helper scripts into `~/.local/bin`;
 - backs up every path it replaces to `~/.local/state/mikasa-ui/backup-<timestamp>/`;
 - keeps your existing `~/.config/hypr/user-vars.lua` and `user-config.lua` overrides.
@@ -123,6 +124,10 @@ Wi-Fi networks can be selected from the popup; secured networks without saved cr
 ### Sidebar (`Super + N`)
 
 The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player, volume and brightness sliders, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
+
+### Terminal (`Super + T`)
+
+The default terminal is foot running fish. On startup fish prints the MikasaUI banner from `~/.config/fish/functions/fish_greeting.fish`, followed by a compact system summary if `fastfetch` is installed. Edit or remove that function if you prefer a plain prompt.
 
 ### Music player (`kew`)
 
@@ -259,6 +264,7 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/quickshell/ref/LockScreen.qml` | Lock screen and PAM input |
 | `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
 | `~/.config/foot/foot.ini`, `kuura.ini` | Default terminal and kew terminal styling |
+| `~/.config/fish/functions/fish_greeting.fish` | Terminal startup banner (fish greeting) |
 | `~/.config/fuzzel/fuzzel.ini` | Launcher appearance |
 | `~/.config/kew/kewrc`, `layouts/`, `themes/` | kew library path, layouts and Kuura theme |
 
@@ -287,6 +293,7 @@ Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper,
 MikasaUI/
 ├── assets/screenshots/     # Screenshots used in this README
 ├── config/
+│   ├── fish/               # fish shell greeting (MikasaUI banner)
 │   ├── foot/               # Terminal themes
 │   ├── fuzzel/             # Launcher theme
 │   ├── hypr/               # Hyprland Lua configuration
