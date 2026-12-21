@@ -2,41 +2,199 @@
 set -eu
 
 state="${XDG_RUNTIME_DIR:-/tmp}/qs-record.state"
-mode=${1:-screen}
+action=${1:-toggle}
 
-if [ -f "$state" ]; then
-    pid=$(sed -n '1p' "$state" 2>/dev/null || true)
-    file=$(sed -n '2p' "$state" 2>/dev/null || true)
-    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+state_field() {
+    sed -n "${1}p" "$state" 2>/dev/null || true
+}
+
+read_state() {
+    pid=$(state_field 1)
+    file=$(state_field 2)
+    paused=$(state_field 3)
+    [ -n "$paused" ] || paused=0
+    started=$(state_field 4)
+    [ -n "$started" ] || started=0
+    audio=$(state_field 5)
+    [ -n "$audio" ] || audio=mute
+    area=$(state_field 6)
+    [ -n "$area" ] || area=screen
+}
+
+write_state() {
+    tmp="$state.tmp.$$"
+    printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$pid" "$file" "$paused" "$started" "$audio" "$area" > "$tmp"
+    mv -f "$tmp" "$state"
+}
+
+alive() {
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+notify() {
+    notify-send -a 'Screen recording' "$@" >/dev/null 2>&1 || true
+}
+
+stop_recording() {
+    if [ ! -f "$state" ]; then
+        exit 0
+    fi
+    read_state
+    if alive; then
         kill -INT "$pid" 2>/dev/null || true
         rm -f "$state"
-        notify-send -a 'Screen recording' 'Recording saved' "${file:-}"
+        # SIGINT makes gpu-screen-recorder finalise the file; wait for it so a
+        # new recording cannot overlap and the saved notification is truthful.
+        n=0
+        while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 80 ]; do
+            sleep 0.1
+            n=$((n + 1))
+        done
+        notify 'Recording saved' "$file"
+    else
+        rm -f "$state"
+    fi
+}
+
+set_paused() {
+    want=$1
+    if [ ! -f "$state" ]; then
+        exit 0
+    fi
+    read_state
+    if ! alive; then
+        rm -f "$state"
+        exit 0
+    fi
+    if [ "$paused" != "$want" ]; then
+        kill -USR2 "$pid" 2>/dev/null || true
+        paused=$want
+        write_state
+    fi
+}
+
+status_running() {
+    if [ ! -f "$state" ]; then
+        printf 'active=0\n'
+        exit 0
+    fi
+    read_state
+    if ! alive; then
+        rm -f "$state"
+        printf 'active=0\n'
+        exit 0
+    fi
+    printf 'active=1\npaused=%s\npid=%s\nfile=%s\nstarted=%s\naudio=%s\narea=%s\n' \
+        "$paused" "$pid" "$file" "$started" "$audio" "$area"
+}
+
+start_recording() {
+    area=$1
+    audio=$2
+
+    case "$audio" in
+        mute|sound|mic|both) ;;
+        *) audio=mute ;;
+    esac
+
+    if [ "$area" = region ]; then
+        geometry=$(slurp -f '%wx%h+%x+%y') || exit 0
+    else
+        area=screen
+        monitor=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null | head -n1 || true)
+        [ -n "$monitor" ] || monitor="focused"
+    fi
+
+    dir=$(xdg-user-dir VIDEOS 2>/dev/null || true)
+    [ -n "$dir" ] || dir="$HOME/Videos"
+    mkdir -p "$dir"
+    file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+
+    set -- -f 60 -c mp4 -k h264 -q very_high -o "$file"
+    if [ "$area" = region ]; then
+        set -- "$@" -w region -region "$geometry"
+    else
+        set -- "$@" -w "$monitor"
+    fi
+    case "$audio" in
+        sound) set -- "$@" -a default_output ;;
+        mic) set -- "$@" -a default_input ;;
+        both) set -- "$@" -a 'default_output|default_input' ;;
+    esac
+
+    gpu-screen-recorder "$@" >/dev/null 2>&1 &
+    pid=$!
+    started=$(date +%s)
+    paused=0
+    write_state
+    notify 'Recording started' "$file"
+}
+
+case "$action" in
+    status)
+        status_running
+        exit 0
+        ;;
+    stop)
+        stop_recording
+        exit 0
+        ;;
+    pause)
+        set_paused 1
+        exit 0
+        ;;
+    resume)
+        set_paused 0
+        exit 0
+        ;;
+    toggle-pause)
+        if [ -f "$state" ]; then
+            read_state
+            if alive; then
+                if [ "$paused" = 1 ]; then
+                    set_paused 0
+                else
+                    set_paused 1
+                fi
+            else
+                rm -f "$state"
+            fi
+        fi
+        exit 0
+        ;;
+esac
+
+# A recording is already running: legacy toggle modes stop it, while an
+# explicit "start" is ignored so the UI cannot spawn a duplicate recorder.
+if [ -f "$state" ]; then
+    read_state
+    if alive; then
+        if [ "$action" = start ]; then
+            exit 0
+        fi
+        stop_recording
         exit 0
     fi
     rm -f "$state"
 fi
 
-dir=$(xdg-user-dir VIDEOS 2>/dev/null || true)
-[ -n "$dir" ] || dir="$HOME/Videos"
-mkdir -p "$dir"
-file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
-
-monitor=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name' 2>/dev/null | head -n1 || true)
-[ -n "$monitor" ] || monitor="focused"
-
-args=(-w "$monitor" -f 60 -c mp4 -k h264 -q very_high -o "$file")
-case "$mode" in
-    sound) args+=(-a default_output) ;;
+case "$action" in
+    start)
+        start_recording "${2:-screen}" "${3:-mute}"
+        ;;
+    sound)
+        start_recording screen sound
+        ;;
     region)
-        geometry=$(slurp -f '%wx%h+%x+%y') || exit 0
-        args+=(-w region -region "$geometry")
+        start_recording region mute
         ;;
     region-sound)
-        geometry=$(slurp -f '%wx%h+%x+%y') || exit 0
-        args+=(-w region -region "$geometry" -a default_output)
+        start_recording region sound
+        ;;
+    screen|toggle)
+        start_recording screen mute
+        ;;
+    *)
+        start_recording screen mute
         ;;
 esac
-
-gpu-screen-recorder "${args[@]}" >/dev/null 2>&1 &
-printf '%s\n%s\n' "$!" "$file" > "$state"
-notify-send -a 'Screen recording' 'Recording started' "$file"

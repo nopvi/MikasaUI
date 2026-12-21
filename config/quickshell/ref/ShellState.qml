@@ -6,6 +6,8 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 
 QtObject {
+    id: root
+
     property real volume: 0.70
     property real brightness: 0.24
     property bool muted: false
@@ -19,6 +21,20 @@ QtObject {
     property bool dnd: false
     property bool locked: false
     property int notificationCount: 0
+
+    property bool recordingActive: false
+    property bool recordingPaused: false
+    property string recordingFile: ""
+    property string recordingAudio: "mute"
+    property string recordingArea: "screen"
+    property real recordingStartedAt: 0
+    property int recordingElapsed: 0
+    property string recordAudioMode: "mute"
+    property double recordActionAt: 0
+
+    readonly property string homeDir: Quickshell.env("HOME")
+    readonly property string recordHelper: homeDir + "/.local/bin/qs-record"
+    readonly property string screenshotHelper: homeDir + "/.local/bin/qs-screenshot"
 
     readonly property var players: Mpris.players.values
     readonly property var activePlayer: {
@@ -103,6 +119,131 @@ QtObject {
     function toggleRepeat(): void {
         if (activePlayer && activePlayer.loopSupported)
             activePlayer.loopState = activePlayer.loopState === 0 ? 1 : 0;
+    }
+
+    function setRecordAudioMode(mode: string): void {
+        if (!root.recordingActive)
+            root.recordAudioMode = mode;
+    }
+
+    function recordingAudioLabel(mode: string): string {
+        switch (mode) {
+        case "sound": return "System audio";
+        case "mic": return "Microphone";
+        case "both": return "System + mic";
+        default: return "Muted";
+        }
+    }
+
+    function startRecording(): void {
+        if (root.recordingActive)
+            return;
+        const audio = root.recordAudioMode || "mute";
+        root.recordActionAt = Date.now();
+        Quickshell.execDetached([root.recordHelper, "start", "screen", audio]);
+        root.recordingActive = true;
+        root.recordingPaused = false;
+        root.recordingFile = "";
+        root.recordingAudio = audio;
+        root.recordingArea = "screen";
+        root.recordingStartedAt = Math.floor(Date.now() / 1000);
+        root.recordingElapsed = 0;
+        recordRefresh.restart();
+    }
+
+    function stopRecording(): void {
+        if (!root.recordingActive)
+            return;
+        root.recordActionAt = Date.now();
+        Quickshell.execDetached([root.recordHelper, "stop"]);
+        root.recordingActive = false;
+        root.recordingPaused = false;
+        root.recordingFile = "";
+        root.recordingElapsed = 0;
+        recordRefresh.restart();
+    }
+
+    function toggleRecordingPause(): void {
+        if (!root.recordingActive)
+            return;
+        root.recordActionAt = Date.now();
+        Quickshell.execDetached([root.recordHelper, "toggle-pause"]);
+        root.recordingPaused = !root.recordingPaused;
+        recordRefresh.restart();
+    }
+
+    function takeScreenshot(region: bool): void {
+        Quickshell.execDetached([root.screenshotHelper, region ? "region" : "full"]);
+    }
+
+    property Process recordStatus: Process {
+        id: recordStatus
+
+        command: [root.recordHelper, "status"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (Date.now() < root.recordActionAt + 200) {
+                    recordRefresh.restart();
+                    return;
+                }
+                const fields = {};
+                const lines = text.trim().split("\n");
+                for (let i = 0; i < lines.length; ++i) {
+                    const eq = lines[i].indexOf("=");
+                    if (eq > 0)
+                        fields[lines[i].slice(0, eq)] = lines[i].slice(eq + 1);
+                }
+                const active = fields.active === "1";
+                const wasActive = root.recordingActive;
+                root.recordingActive = active;
+                if (active) {
+                    root.recordingPaused = fields.paused === "1";
+                    root.recordingFile = fields.file || "";
+                    root.recordingAudio = fields.audio || "mute";
+                    root.recordingArea = fields.area || "screen";
+                    const started = parseFloat(fields.started || "0");
+                    if (started > 0) {
+                        root.recordingStartedAt = started;
+                        if (!wasActive)
+                            root.recordingElapsed = Math.max(0, Math.floor(Date.now() / 1000 - started));
+                    }
+                } else {
+                    root.recordingPaused = false;
+                    root.recordingFile = "";
+                    root.recordingElapsed = 0;
+                }
+            }
+        }
+    }
+
+    property Timer recordRefresh: Timer {
+        id: recordRefresh
+
+        interval: 300
+        repeat: false
+        onTriggered: {
+            if (!recordStatus.running)
+                recordStatus.running = true;
+        }
+    }
+
+    property Timer recordPoll: Timer {
+        interval: 800
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!recordStatus.running && Date.now() >= root.recordActionAt + 300)
+                recordStatus.running = true;
+        }
+    }
+
+    property Timer recordTick: Timer {
+        interval: 1000
+        running: root.recordingActive && !root.recordingPaused
+        repeat: true
+        onTriggered: root.recordingElapsed += 1
     }
 
 }

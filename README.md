@@ -24,12 +24,12 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist. While a track plays, the bar periodically checks the player's real MPRIS `Position` so lyrics stay aligned even when Spotify reports a stale position on track changes.
 - **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
-- **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
+- **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, screenshot and recording buttons with audio modes (mute, system, microphone, system + microphone), a Do Not Disturb switch and the notification centre.
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with a softly blurred wallpaper, capsule header, large clock and date, and a frosted glass login card with a password visibility toggle.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
 - **Frosted-glass windows**: every regular application window is semi-transparent (85% active, 80% inactive by default) with a blurred backdrop behind it, while the window content stays sharp; games, xwayland popups and Quickshell surfaces stay opaque.
 - **kew integration**: floating terminal music player with custom layout, Kuura theme and MPRIS controls in the shell.
-- **Screenshots and recording**: save straight to the XDG pictures/videos directory (`~/Gambar` and `~/Video` on Indonesian locales, `~/Pictures` and `~/Videos` otherwise).
+- **Screenshots and recording**: save straight to the XDG pictures/videos directory (`~/Gambar` and `~/Video` on Indonesian locales, `~/Pictures` and `~/Videos` otherwise), with audio mode choices and a floating pause/resume/stop pill while recording.
 - **Small helper scripts**: clipboard history picker, emoji picker, window switcher, session menu, power profile menu, calendar popup and system monitor output.
 - **Self-contained configs**: no external Caelestia runtime dependency is required to run the packaged configuration.
 
@@ -41,7 +41,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 
 | Launcher | Sidebar |
 | --- | --- |
-| ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar](assets/screenshots/sidebar.png) |
+| ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar with capture controls and audio modes](assets/screenshots/sidebar.png) |
 
 | Synced media pill | Session menu |
 | --- | --- |
@@ -135,7 +135,9 @@ Wi-Fi networks can be selected from the popup; secured networks without saved cr
 
 ### Sidebar (`Super + N`)
 
-The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player with its artwork and a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
+The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player with its artwork and a blurred backdrop, volume and brightness sliders, capture buttons, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
+
+The **Screenshot** button closes the sidebar and captures the full screen; right-click it to capture a selected region instead. The **Record** button starts or stops a monitor recording. Pick an audio mode first: **Mute** (no audio), **System** (desktop audio without the microphone), **Mic** (microphone only) or **System+Mic**. While a recording is running (whether started from the sidebar or a shortcut), a floating pill at the bottom of the screen shows the elapsed time and audio mode with **Pause/Resume** and **Stop** buttons. The audio modes are locked while recording, with the active mode highlighted.
 
 ### Terminal (`Super + T`)
 
@@ -161,7 +163,18 @@ Recordings go to `xdg-user-dir VIDEOS`:
 - `Super + Alt + R` records the focused monitor with desktop audio.
 - `Super + Shift + Alt + R` records a selected region.
 
-Press the same recording shortcut again (or run `~/.local/bin/qs-record` with any argument) to stop. The active process and output file are tracked in `$XDG_RUNTIME_DIR/qs-record.state`, so no process-name matching is used.
+The sidebar also exposes the recorder with the same audio modes (Mute, System, Mic, System+Mic). While recording, the floating pill at the bottom of the screen provides pause/resume and stop controls and stays in sync even when the recording was started from a shortcut.
+
+Press the same recording shortcut again (or run `~/.local/bin/qs-record` with any argument) to stop. Explicit commands are available for scripting:
+
+```bash
+~/.local/bin/qs-record start screen both   # monitor, desktop audio + microphone
+~/.local/bin/qs-record toggle-pause
+~/.local/bin/qs-record stop
+~/.local/bin/qs-record status
+```
+
+The active process, output file, paused state, start time, audio mode and capture area are tracked in `$XDG_RUNTIME_DIR/qs-record.state`, so no process-name matching is used. Pausing sends `gpu-screen-recorder` its pause/resume signal, and stopping waits for the encoder to finish saving the file before showing the saved notification.
 
 ### Lock screen
 
@@ -272,9 +285,10 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/hypr/user-config.lua` | Optional Lua file loaded last for raw Hyprland overrides |
 | `~/.config/hypr/scheme/current.lua` | Active palette used by Hyprland borders and groups (`default.lua` is the fallback seed) |
 | `~/.config/quickshell/ref/Theme.qml` | Colours, fonts and dimensions for the shell UI |
-| `~/.config/quickshell/ref/ShellState.qml` | Active MPRIS player selection, playback controls and shared shell state |
+| `~/.config/quickshell/ref/ShellState.qml` | Active MPRIS player selection, playback controls, shared shell state and recording status polling |
 | `~/.config/quickshell/ref/Bar.qml` | Top bar, media pill with synced lyrics and quick settings popups |
-| `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card and notification server |
+| `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card, capture controls and notification server |
+| `~/.config/quickshell/ref/RecordingOverlay.qml` | Floating recording pill with elapsed time, pause/resume and stop buttons |
 | `~/.config/quickshell/ref/LockScreen.qml` | Lock screen session lock and PAM authentication |
 | `~/.config/quickshell/ref/LockSurface.qml` | Lock screen layout, blurred wallpaper, clock and password card |
 | `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
@@ -293,7 +307,7 @@ Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper,
 | `kew` | kew launcher (local build in `~/.local/opt/kew`, else system binary) |
 | `qs-ref-restart`, `qs-ref-stop` | Reload or stop the `ref` Quickshell config |
 | `qs-screenshot` | Screenshot helper: `full`, `edit`, `region` |
-| `qs-record` | Screen recorder toggle: `screen`, `sound`, `region`, `region-sound` |
+| `qs-record` | Screen recorder helper: toggle modes `screen`, `sound`, `region`, `region-sound`; explicit `start [screen\|region] [mute\|sound\|mic\|both]`, `pause`, `resume`, `toggle-pause`, `stop`, `status` |
 | `qs-kew`, `qs-kew-toggle` | Start kew with optional default track; show/hide/focus its window |
 | `qs-lyrics` | Synced lyric lookup for the media pill: local `.lrc` sidecar first, then LRCLIB with caching |
 | `qs-sysinfo` | CPU and RAM summary for the bar |

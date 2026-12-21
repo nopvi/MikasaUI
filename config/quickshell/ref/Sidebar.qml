@@ -13,6 +13,8 @@ PanelWindow {
 
     property bool open: false
     property var notifications: []
+    property string pendingCaptureAction: ""
+    readonly property string currentAudioMode: ShellState.recordingActive ? ShellState.recordingAudio : ShellState.recordAudioMode
 
     function setVolume(v: real): void {
         const clamped = Math.max(0, Math.min(1, v));
@@ -50,6 +52,28 @@ PanelWindow {
         ShellState.dnd = !ShellState.dnd;
         if (ShellState.dnd && root.notifications.length > 0)
             root.clearNotifications();
+    }
+
+    function queueCaptureAction(action: string): void {
+        root.pendingCaptureAction = action;
+        root.open = false;
+        captureDelay.restart();
+    }
+
+    Timer {
+        id: captureDelay
+        interval: 360
+        repeat: false
+        onTriggered: {
+            const action = root.pendingCaptureAction;
+            root.pendingCaptureAction = "";
+            if (action === "shot-full")
+                ShellState.takeScreenshot(false);
+            else if (action === "shot-region")
+                ShellState.takeScreenshot(true);
+            else if (action === "record")
+                ShellState.startRecording();
+        }
     }
 
     // Read current volume once per second (PipeWire node binding is unreliable here)
@@ -638,12 +662,164 @@ PanelWindow {
             }
         }
 
+        // ------------------- Capture -------------------
+        Row {
+            id: captureRow
+
+            anchors.top: sliders.bottom
+            anchors.topMargin: 16
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 22
+            anchors.rightMargin: 22
+            height: 36
+            spacing: 8
+
+            Rectangle {
+                id: screenshotButton
+
+                width: (captureRow.width - captureRow.spacing) / 2
+                height: captureRow.height
+                radius: 12
+                color: shotMouse.containsMouse ? "#2a4568" : root.theme.mediaCard
+                border.width: 1
+                border.color: root.theme.panelBorder
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "photo_camera"
+                        iconSize: 17
+                        color: root.theme.text
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Screenshot"
+                        color: root.theme.text
+                        font.family: root.theme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: 500
+                    }
+                }
+
+                MouseArea {
+                    id: shotMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => root.queueCaptureAction(mouse.button === Qt.RightButton ? "shot-region" : "shot-full")
+                }
+            }
+
+            Rectangle {
+                id: recordButton
+
+                width: (captureRow.width - captureRow.spacing) / 2
+                height: captureRow.height
+                radius: 12
+                color: ShellState.recordingActive
+                    ? (recordMouse.containsMouse ? "#c95566" : "#ad4254")
+                    : (recordMouse.containsMouse ? "#2a4568" : root.theme.mediaCard)
+                border.width: 1
+                border.color: ShellState.recordingActive ? "#88f0a0b0" : root.theme.panelBorder
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: ShellState.recordingActive ? "stop_circle" : "videocam"
+                        iconSize: 18
+                        color: ShellState.recordingActive ? "#ffffff" : root.theme.text
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: ShellState.recordingActive ? "Stop" : "Record"
+                        color: ShellState.recordingActive ? "#ffffff" : root.theme.text
+                        font.family: root.theme.fontFamily
+                        font.pixelSize: 13
+                        font.weight: ShellState.recordingActive ? 600 : 500
+                    }
+                }
+
+                MouseArea {
+                    id: recordMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (ShellState.recordingActive)
+                            ShellState.stopRecording();
+                        else
+                            root.queueCaptureAction("record");
+                    }
+                }
+            }
+        }
+
+        Row {
+            id: audioRow
+
+            anchors.top: captureRow.bottom
+            anchors.topMargin: 8
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 22
+            anchors.rightMargin: 22
+            height: 30
+            spacing: 6
+
+            Repeater {
+                model: [
+                    { "key": "mute", "label": "Mute" },
+                    { "key": "sound", "label": "System" },
+                    { "key": "mic", "label": "Mic" },
+                    { "key": "both", "label": "System+Mic" }
+                ]
+
+                Rectangle {
+                    required property var modelData
+                    readonly property bool selected: root.currentAudioMode === modelData.key
+
+                    width: (audioRow.width - audioRow.spacing * 3) / 4
+                    height: audioRow.height
+                    radius: 10
+                    color: selected ? root.theme.toggleActive : root.theme.mediaCard
+                    opacity: ShellState.recordingActive && !selected ? 0.45 : 1
+                    border.width: 1
+                    border.color: selected ? "#77c7d9f5" : root.theme.panelBorder
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        color: selected ? "#ffffff" : root.theme.textDim
+                        font.family: root.theme.fontFamily
+                        font.pixelSize: modelData.key === "both" ? 10 : 11
+                        font.weight: selected ? 600 : 500
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: ShellState.recordingActive ? Qt.ArrowCursor : Qt.PointingHandCursor
+                        enabled: !ShellState.recordingActive
+                        onClicked: ShellState.setRecordAudioMode(modelData.key)
+                    }
+                }
+            }
+        }
+
         // ------------------- Do Not Disturb -------------------
         Item {
             id: dndRow
 
-            anchors.top: sliders.bottom
-            anchors.topMargin: 20
+            anchors.top: audioRow.bottom
+            anchors.topMargin: 16
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: 22

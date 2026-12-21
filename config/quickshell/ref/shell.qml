@@ -8,6 +8,7 @@ ShellRoot {
     Background {}
     Bar { theme: theme }
     Sidebar { theme: theme }
+    RecordingOverlay { theme: theme }
     LockScreen { theme: theme }
 
     IpcHandler {
