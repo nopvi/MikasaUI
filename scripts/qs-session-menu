@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+choice=$(printf '%s\n' 'Lock' 'Suspend' 'Restart' 'Power off' 'Log out' | fuzzel --dmenu --prompt='Session: ' || true)
+case "$choice" in
+    Lock) "$HOME/.local/bin/qs" -p "$HOME/.config/quickshell/ref" ipc call session lock >/dev/null ;;
+    Suspend) systemctl suspend ;;
+    Restart) systemctl reboot ;;
+    'Power off') systemctl poweroff ;;
+    'Log out') hyprctl dispatch exit >/dev/null ;;
+    *) exit 0 ;;
+esac

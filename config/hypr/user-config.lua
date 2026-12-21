@@ -1,0 +1,3 @@
+-- Optional user overrides loaded after the main Hyprland configuration.
+-- Example:
+-- hl.config({ general = { gaps_out = 16 } })

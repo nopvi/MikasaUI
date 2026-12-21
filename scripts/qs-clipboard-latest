@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+item=$(cliphist list | head -n 1)
+[ -n "$item" ] || exit 0
+printf '%s\n' "$item" | cliphist decode | wl-copy
+"$HOME/.local/bin/qs-ydotoold"
+attempt=0
+while [ ! -S "$XDG_RUNTIME_DIR/ydotoold.sock" ] && [ "$attempt" -lt 20 ]; do
+    sleep 0.05
+    attempt=$((attempt + 1))
+done
+YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/ydotoold.sock" ydotool key 29:1 47:1 47:0 29:0

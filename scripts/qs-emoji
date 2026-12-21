@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+
+item=$(cat <<'EMOJI' | fuzzel --dmenu --prompt='Emoji: ' || true
+😀 Grinning
+😂 Laughing
+🥹 Holding back tears
+😊 Smiling
+😍 Heart eyes
+😎 Cool
+🤔 Thinking
+😭 Crying
+😴 Sleeping
+🤯 Mind blown
+👋 Wave
+👍 Thumbs up
+👎 Thumbs down
+👏 Clap
+🙏 Thanks
+❤️ Red heart
+🧡 Orange heart
+💛 Yellow heart
+💚 Green heart
+💙 Blue heart
+💜 Purple heart
+✨ Sparkles
+🔥 Fire
+🎉 Party
+🎵 Music
+💻 Laptop
+📱 Phone
+☕ Coffee
+🌙 Moon
+⭐ Star
+🌈 Rainbow
+🌸 Cherry blossom
+🐈 Cat
+🐕 Dog
+🐧 Penguin
+🍎 Apple
+🍕 Pizza
+EMOJI
+)
+[ -n "$item" ] || exit 0
+printf '%s' "${item%% *}" | wl-copy
+"$HOME/.local/bin/qs-ydotoold"
+attempt=0
+while [ ! -S "$XDG_RUNTIME_DIR/ydotoold.sock" ] && [ "$attempt" -lt 20 ]; do
+    sleep 0.05
+    attempt=$((attempt + 1))
+done
+YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/ydotoold.sock" ydotool key 29:1 47:1 47:0 29:0

@@ -1,0 +1,56 @@
+[theme]
+name=Kuura
+
+# Core colors
+accent=#a8c7fa
+text=#9fc0e0
+textDim=#7b98b8
+textMuted=#5d7ba0
+
+# General Colors
+logo=#a8c7fa
+header=#86a3c3
+footer=#647b9d
+help=#9fc0e0
+link=#a8c7fa
+nowplaying=#c2e6f6
+playbackstatus=#7b98b8
+
+# Playlist View
+playlist.rownum=#5d7ba0
+playlist.title=#9fc0e0
+playlist.playing=#c2e6f6
+
+# Track View
+trackview.title=#a8c7fa
+trackview.artist=#86a3c3
+trackview.album=#86a3c3
+trackview.year=#86a3c3
+trackview.time=#7b98b8
+trackview.visualizer=#c2e6f6
+trackview.lyrics=#9fc0e0
+
+# Library View
+library.artist=#86a3c3
+library.album=#a8c7fa
+library.track=#9fc0e0
+library.enqueued=#86a3c3
+library.playing=#c2e6f6
+
+# Search
+search.label=#86a3c3
+search.query=#9fc0e0
+search.result=#9fc0e0
+search.enqueued=#a8c7fa
+search.playing=#c2e6f6
+
+# Progress
+progress.filled=#a0c1e0
+progress.empty=#a0c1e0
+progress.elapsed=#7b98b8
+
+# Status
+status.info=#9fc0e0
+status.warning=#d8c08a
+status.error=#d98090
+status.success=#9fd0b0

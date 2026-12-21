@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+case "${1:-paste}" in
+    delete)
+        item=$(cliphist list | fuzzel --dmenu --prompt='Delete clipboard item: ' || true)
+        [ -n "$item" ] || exit 0
+        printf '%s\n' "$item" | cliphist delete
+        ;;
+    wipe)
+        cliphist wipe
+        ;;
+    paste|*)
+        item=$(cliphist list | fuzzel --dmenu --prompt='Clipboard: ' || true)
+        [ -n "$item" ] || exit 0
+        printf '%s\n' "$item" | cliphist decode | wl-copy
+        "$HOME/.local/bin/qs-ydotoold"
+        attempt=0
+        while [ ! -S "$XDG_RUNTIME_DIR/ydotoold.sock" ] && [ "$attempt" -lt 20 ]; do
+            sleep 0.05
+            attempt=$((attempt + 1))
+        done
+        YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/ydotoold.sock" ydotool key 29:1 47:1 47:0 29:0
+        ;;
+esac

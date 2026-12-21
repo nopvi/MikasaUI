@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+export PATH="$HOME/.local/bin:$PATH"
+
+info=$(hyprctl clients -j | python3 -c '
+import json, sys
+try:
+    clients = json.load(sys.stdin)
+except Exception:
+    clients = []
+for c in clients:
+    if c.get("class") == "kew":
+        ws = c.get("workspace") or {}
+        print(c.get("address", "") + "|" + ws.get("name", ""))
+        break
+')
+active_class=$(hyprctl activewindow -j | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin).get("class", ""))
+except Exception:
+    print("")
+')
+
+if [ -n "$info" ]; then
+    addr=${info%%|*}
+    workspace=${info#*|}
+    if [ "$workspace" = "special:music" ] && [ "$active_class" = "kew" ]; then
+        hyprctl dispatch 'hl.dsp.workspace.toggle_special("music")' >/dev/null
+    else
+        hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null
+    fi
+    exit 0
+fi
+
+cmd="foot --app-id=kew -c \"$HOME/.config/foot/kuura.ini\" -e \"$HOME/.local/bin/qs-kew\""
+hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]], { workspace = \"special:music\" })" >/dev/null

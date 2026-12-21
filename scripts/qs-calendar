@@ -1,0 +1,2 @@
+#!/bin/sh
+exec foot --app-id=calendar -e sh -c 'cal -3; printf "\nPress Enter to close"; read -r _'

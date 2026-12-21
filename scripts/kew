@@ -1,0 +1,11 @@
+#!/bin/sh
+# kew launcher: use the local build when present, otherwise system kew.
+if [ -x "$HOME/.local/opt/kew/bin/kew" ]; then
+    export LD_LIBRARY_PATH="$HOME/.local/opt/kew/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec "$HOME/.local/opt/kew/bin/kew" "$@"
+fi
+if [ -x /usr/bin/kew ]; then
+    exec /usr/bin/kew "$@"
+fi
+echo "kew: executable not found (install kew or place it in ~/.local/opt/kew)" >&2
+exit 1

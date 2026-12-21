@@ -1,0 +1,21 @@
+#!/bin/sh
+# Launch the music player with the demo track when it exists, otherwise open kew.
+kew_bin="$HOME/.local/bin/kew"
+[ -x "$kew_bin" ] || kew_bin=kew
+
+track="${KEW_TRACK:-}"
+if [ -z "$track" ]; then
+    for candidate in \
+        "$HOME/Musik/Claudio Constantini/Kuura/01 - Kuura.mp3" \
+        "$HOME/Music/Claudio Constantini/Kuura/01 - Kuura.mp3"; do
+        if [ -f "$candidate" ]; then
+            track="$candidate"
+            break
+        fi
+    done
+fi
+
+if [ -n "$track" ] && [ -f "$track" ]; then
+    exec "$kew_bin" play "$track"
+fi
+exec "$kew_bin" "$@"

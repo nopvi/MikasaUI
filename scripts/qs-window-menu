@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+choice=$(hyprctl clients -j | python3 -c '
+import json, sys
+try:
+    clients = json.load(sys.stdin)
+except Exception:
+    clients = []
+for c in clients:
+    title = (c.get("title") or c.get("class") or "Window").replace("\t", " ").replace("\n", " ")
+    workspace = c.get("workspace", {}).get("name", "")
+    label = f"[{workspace}] {title}"
+    address = c.get("address", "")
+    print(label + "\t" + address)
+' | fuzzel --dmenu --prompt='Window: ' || true)
+
+addr=${choice##*$(printf '\t')}
+[ -n "$addr" ] || exit 0
+hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null

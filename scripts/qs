@@ -1,0 +1,7 @@
+#!/bin/sh
+# Quickshell launcher: use the local build when present, otherwise system quickshell.
+if [ -x "$HOME/.local/opt/quickshell/bin/quickshell" ]; then
+    export LD_LIBRARY_PATH="$HOME/.local/opt/quickshell/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec "$HOME/.local/opt/quickshell/bin/quickshell" "$@"
+fi
+exec quickshell "$@"

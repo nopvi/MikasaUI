@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+choice=$(printf '%s\n' 'Power saver' 'Balanced' 'Performance' | fuzzel --dmenu --prompt='Power profile: ' || true)
+case "$choice" in
+    'Power saver') powerprofilesctl set power-saver ;;
+    Balanced) powerprofilesctl set balanced ;;
+    Performance) powerprofilesctl set performance ;;
+    *) exit 0 ;;
+esac

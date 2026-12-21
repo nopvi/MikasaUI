@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+socket="$XDG_RUNTIME_DIR/ydotoold.sock"
+if [ ! -S "$socket" ]; then
+    ydotoold --socket-path="$socket" >/dev/null 2>&1 &
+fi

@@ -1,0 +1,5 @@
+#!/bin/sh
+LC_ALL=C
+cpu=$(vmstat 1 2 | tail -1 | awk '{print 100-$15}')
+ram=$(free | awk '/Mem:/ {printf "%d", $3*100/$2}')
+printf 'CPU %d%%   RAM %d%%' "${cpu%.*}" "${ram%.*}"
