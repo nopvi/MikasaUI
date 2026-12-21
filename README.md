@@ -20,9 +20,10 @@ The repository packages the setup as it runs day to day: install it with `instal
 
 - **Custom Quickshell shell** (`ref`): top bar, media pill, quick settings popups, right sidebar, notification center and lock screen.
 - **Terminal startup banner**: fish greets you with a MikasaUI ASCII banner and a compact `fastfetch` summary when `fastfetch` is installed.
-- **Top bar**: workspace pills, active window title (click to switch windows), MPRIS now-playing pill, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
+- **Top bar**: workspace pills, active window title (click to switch windows), dynamic MPRIS media pill with cover art and synced lyrics, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
+- **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
-- **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card with playback controls, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
+- **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with clock and password prompt.
 - **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
 - **Frosted-glass windows**: every regular application window is semi-transparent (85% active, 80% inactive by default) with a blurred backdrop behind it, while the window content stays sharp; games, xwayland popups and Quickshell surfaces stay opaque.
@@ -40,6 +41,10 @@ The repository packages the setup as it runs day to day: install it with `instal
 | Launcher | Sidebar |
 | --- | --- |
 | ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar](assets/screenshots/sidebar.png) |
+
+| Synced media pill |
+| --- |
+| ![Media pill showing album art and a synced lyric](assets/screenshots/media-lyrics.png) |
 
 <p align="center">
   <img src="assets/screenshots/kew.png" alt="kew music player in the Kuura theme" width="560">
@@ -112,7 +117,7 @@ Useful options:
 ### Top bar
 
 - The **left logo pill** opens fuzzel; **workspace pills** focus their workspace; the **window title pill** opens a window switcher.
-- The **center media pill** shows the active MPRIS player. Left click toggles playback, right click opens/focuses kew.
+- The **center media pill** shows the active MPRIS player's cover art and either the current synced lyric line (with track and artist below) or the track title and artist. Left click toggles playback, right click opens/focuses kew. Use `qs -p ~/.config/quickshell/ref ipc call bar refreshLyrics` to retry a lyric lookup.
 - **Connectivity icons**: click Wi-Fi or Bluetooth to open their popup, right click to toggle the radio. The power icon opens power profiles; the bell toggles Do Not Disturb.
 - **System pill** (CPU/RAM) opens a system summary; the **battery pill** opens power profiles.
 - **Volume pill**: click for sound output settings, right click to mute, scroll to change volume.
@@ -124,7 +129,7 @@ Wi-Fi networks can be selected from the popup; secured networks without saved cr
 
 ### Sidebar (`Super + N`)
 
-The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player, volume and brightness sliders, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
+The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player with its artwork and a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
 
 ### Terminal (`Super + T`)
 
@@ -134,7 +139,7 @@ The default terminal is foot running fish. On startup fish prints the MikasaUI b
 
 `Super + K` opens or hides kew on its floating window. It launches through `~/.local/bin/qs-kew`, which plays `~/Musik/Claudio Constantini/Kuura/01 - Kuura.mp3` or `~/Music/Claudio Constantini/Kuura/01 - Kuura.mp3` when present and otherwise opens kew normally. Set `KEW_TRACK=/path/to/file` to choose another startup track.
 
-The Kuura layout lives in `~/.config/kew/layouts/current.layout` with the alternate variant in `alt.layout`; the colour theme is `~/.config/kew/themes/kuura.theme`. `Super + M` toggles the `special:music` workspace directly. kew publishes MPRIS metadata, which feeds the bar pill and the sidebar media card.
+The Kuura layout lives in `~/.config/kew/layouts/current.layout` with the alternate variant in `alt.layout`; the colour theme is `~/.config/kew/themes/kuura.theme`. `Super + M` toggles the `special:music` workspace directly. kew publishes MPRIS metadata (including extracted cover art), which feeds the bar pill and the sidebar media card. Add an `.lrc` file with the same name next to a local track to supply synced lyrics yourself; otherwise `qs-lyrics` looks the track up on LRCLIB.
 
 ### Screenshots and screen recording
 
@@ -260,7 +265,8 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/hypr/user-config.lua` | Optional Lua file loaded last for raw Hyprland overrides |
 | `~/.config/hypr/scheme/current.lua` | Active palette used by Hyprland borders and groups (`default.lua` is the fallback seed) |
 | `~/.config/quickshell/ref/Theme.qml` | Colours, fonts and dimensions for the shell UI |
-| `~/.config/quickshell/ref/Bar.qml` | Top bar and quick settings popups |
+| `~/.config/quickshell/ref/ShellState.qml` | Active MPRIS player selection, playback controls and shared shell state |
+| `~/.config/quickshell/ref/Bar.qml` | Top bar, media pill with synced lyrics and quick settings popups |
 | `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card and notification server |
 | `~/.config/quickshell/ref/LockScreen.qml` | Lock screen and PAM input |
 | `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
@@ -269,7 +275,7 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/fuzzel/fuzzel.ini` | Launcher appearance |
 | `~/.config/kew/kewrc`, `layouts/`, `themes/` | kew library path, layouts and Kuura theme |
 
-Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper, and update `cover.jpg` / `cover_blur.jpg` for the sidebar's default media artwork.
+Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper, and update `cover.jpg` / `cover_blur.jpg` for the sidebar's fallback artwork when a player has no cover. Lyric lookups are cached in `~/.cache/mikasa-ui/lyrics/`; delete that folder to force fresh requests.
 
 ### Helper scripts
 
@@ -281,6 +287,7 @@ Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper,
 | `qs-screenshot` | Screenshot helper: `full`, `edit`, `region` |
 | `qs-record` | Screen recorder toggle: `screen`, `sound`, `region`, `region-sound` |
 | `qs-kew`, `qs-kew-toggle` | Start kew with optional default track; show/hide/focus its window |
+| `qs-lyrics` | Synced lyric lookup for the media pill: local `.lrc` sidecar first, then LRCLIB with caching |
 | `qs-sysinfo` | CPU and RAM summary for the bar |
 | `qs-calendar` | Terminal calendar popup |
 | `qs-clipboard`, `qs-clipboard-latest` | Clipboard history picker and quick paste |
@@ -313,6 +320,7 @@ MikasaUI/
 - Window transparency and blur are applied by Hyprland to all regular app windows, so only the backdrop seen through a window is blurred and the content stays crisp. Fullscreen windows, games, xwayland popups and Quickshell surfaces stay opaque. Adjust `windowOpacity` and `windowInactiveOpacity` in `variables.lua` to taste; `foot.ini` keeps `alpha=1.0` so opacity is not applied twice to terminals.
 - The kew layout is tuned for the floating 800x685 window (about 42% x 63% of a 1920x1080 screen). At other resolutions the window rule scales the window, but the terminal layout may need small adjustments.
 - `qs-kew` picks up the demo track from German or English `Musik`/`Music` paths; otherwise kew opens with its normal library.
+- Lyrics are matched by artist, title, album and duration on LRCLIB. Instrumentals, tracks missing from LRCLIB or offline sessions fall back to the track title and artist; a local `.lrc` sidecar next to the track always takes priority. `qs-lyrics` needs `python3` and network access only for uncached online lookups.
 - `qs-ref-restart` relies on `qs -n` to avoid duplicate instances. If Quickshell is not running, the normal Hyprland autostart command starts it on the next login.
 - Default app launchers (`firefox`, `codium`, `thunar`) need to be installed or changed in `variables.lua`.
 
@@ -325,6 +333,7 @@ MikasaUI builds on the work of these projects (see [CREDITS.md](CREDITS.md) for 
 - [Caelestia Shell](https://github.com/caelestia-dots/shell) — base Hyprland Lua configuration and the animation timing values used for the quick settings popup transitions (GPL-3.0).
 - [rxi/json.lua](https://github.com/rxi/json.lua) — JSON decoder used by the special workspace toggle helper (MIT).
 - [kew](https://github.com/ravachol/kew) — terminal music player; layout and theme format, with a custom Kuura layout and theme included here.
+- [LRCLIB](https://lrclib.net) — community synced-lyrics database queried on demand by `qs-lyrics`; no lyric text is bundled in this repository.
 - [foot](https://codeberg.org/dnkl/foot), [fuzzel](https://codeberg.org/dnkl/fuzzel), [grim](https://sr.ht/~emersion/grim), [slurp](https://github.com/emersion/slurp), [swappy](https://github.com/jtheoof/swappy), [gpu-screen-recorder](https://git.dec05eba.com/gpu-screen-recorder), [wl-clipboard](https://github.com/bugaevc/wl-clipboard), [cliphist](https://github.com/sentriz/cliphist), [ydotool](https://github.com/ReimuNotMoe/ydotool), [hyprpicker](https://github.com/hyprwm/hyprpicker).
 - Fonts: [Rubik](https://fonts.google.com/specimen/Rubik), [Material Symbols](https://fonts.google.com/icons) Rounded, [JetBrains Mono](https://www.jetbrains.com/lp/mono/) Nerd Font.
 - Demo media: "Kuura" by Claudio Constantini (album art used as demo cover) and the wallpaper artwork, which belongs to its original artist. These assets are included for preview purposes and are not covered by the repository's software license; replace them with your own images if needed.

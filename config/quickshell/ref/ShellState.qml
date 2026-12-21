@@ -25,7 +25,12 @@ QtObject {
         const list = players || [];
         for (let i = 0; i < list.length; ++i) {
             const p = list[i];
-            if (p && p.canControl && String(p.dbusName).includes("kew"))
+            if (p && p.canControl && p.isPlaying)
+                return p;
+        }
+        for (let i = 0; i < list.length; ++i) {
+            const p = list[i];
+            if (p && p.canControl && String(p.dbusName).toLowerCase().includes("kew"))
                 return p;
         }
         for (let i = 0; i < list.length; ++i) {
@@ -36,7 +41,15 @@ QtObject {
     }
     readonly property string trackTitle: activePlayer ? activePlayer.trackTitle : ""
     readonly property string trackArtist: activePlayer ? activePlayer.trackArtist : ""
+    readonly property string trackAlbum: activePlayer ? activePlayer.trackAlbum : ""
     readonly property string trackArtUrl: activePlayer ? activePlayer.trackArtUrl : ""
+    readonly property real trackLength: activePlayer ? activePlayer.length : 0
+    readonly property string trackUrl: {
+        if (!activePlayer || !activePlayer.metadata)
+            return "";
+        const url = activePlayer.metadata["xesam:url"];
+        return url === undefined || url === null ? "" : String(url);
+    }
     readonly property bool playing: activePlayer ? activePlayer.isPlaying : false
     readonly property bool shuffleOn: activePlayer ? activePlayer.shuffle : false
     readonly property bool repeatOn: activePlayer ? activePlayer.loopState !== 0 : false

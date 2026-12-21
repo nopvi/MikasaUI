@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Look up synced lyrics for the current MPRIS track.
+
+Prints a single JSON object on stdout. Local .lrc sidecars next to file://
+tracks are used first, then cached results, then the LRCLIB API.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import unquote, urlencode, urlparse
+from urllib.request import Request, urlopen
+
+API_ROOT = "https://lrclib.net/api"
+USER_AGENT = "MikasaUI/1.0 (+https://github.com/nopvi/MikasaUI)"
+TIMEOUT = 7
+CACHE_TTL = 6 * 3600
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "mikasa-ui" / "lyrics"
+
+
+def clean(value: str) -> str:
+    return " ".join((value or "").split())
+
+
+def normalise(value: str) -> str:
+    text = unicodedata.normalize("NFKC", clean(value)).casefold()
+    return re.sub(r"[\W_]+", " ", text).strip()
+
+
+def cache_path(artist: str, title: str, album: str, duration: int) -> Path:
+    key = "|".join((normalise(artist), normalise(title), normalise(album), str(duration or 0)))
+    digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
+    return CACHE_DIR / f"{digest}.json"
+
+
+def emit(data: dict) -> None:
+    print(json.dumps(data, ensure_ascii=False))
+
+
+def local_lrc(track_url: str) -> str | None:
+    if not track_url:
+        return None
+    parsed = urlparse(track_url)
+    if parsed.scheme != "file":
+        return None
+
+    track = Path(unquote(parsed.path))
+    candidates = [track] if track.suffix.casefold() == ".lrc" else [track.with_suffix(".lrc")]
+    if track.parent.is_dir():
+        wanted = track.stem.casefold() if track.suffix.casefold() != ".lrc" else track.stem.casefold()
+        try:
+            for entry in track.parent.iterdir():
+                if entry.suffix.casefold() == ".lrc" and entry.stem.casefold() == wanted:
+                    candidates.append(entry)
+        except OSError:
+            pass
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        try:
+            if candidate.is_file():
+                return candidate.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+    return None
+
+
+def api_get(endpoint: str, params: dict) -> object | None:
+    url = f"{API_ROOT}/{endpoint}?{urlencode(params)}"
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    with urlopen(request, timeout=TIMEOUT) as response:
+        return json.loads(response.read().decode("utf-8", "replace"))
+
+
+def track_meta(item: dict) -> dict:
+    return {
+        "track": clean(item.get("trackName") or ""),
+        "artist": clean(item.get("artistName") or ""),
+        "album": clean(item.get("albumName") or ""),
+        "duration": item.get("duration") or 0,
+    }
+
+
+def from_lrclib(item: dict) -> dict:
+    synced = (item.get("syncedLyrics") or "").strip()
+    plain = (item.get("plainLyrics") or "").strip()
+    meta = track_meta(item)
+    if item.get("instrumental"):
+        return {"status": "instrumental", "source": "lrclib", **meta}
+    if synced:
+        return {"status": "ok", "synced": True, "lyrics": synced, "source": "lrclib", **meta}
+    if plain:
+        return {"status": "plain", "synced": False, "lyrics": plain, "source": "lrclib", **meta}
+    return {"status": "notfound"}
+
+
+def score_candidate(item: dict, artist: str, title: str, duration: int) -> float:
+    score = 0.0
+    cand_title = normalise(item.get("trackName") or "")
+    cand_artist = normalise(item.get("artistName") or "")
+    want_title = normalise(title)
+    want_artist = normalise(artist)
+
+    if want_title and cand_title == want_title:
+        score += 6
+    elif want_title and (want_title in cand_title or cand_title in want_title):
+        score += 2
+    else:
+        score -= 6
+
+    if want_artist and cand_artist:
+        if want_artist == cand_artist or want_artist in cand_artist or cand_artist in want_artist:
+            score += 8
+        else:
+            return -100
+    elif want_artist:
+        score -= 4
+
+    item_duration = float(item.get("duration") or 0)
+    if duration and item_duration:
+        diff = abs(item_duration - float(duration))
+        if diff <= 2:
+            score += 4
+        elif diff <= 5:
+            score += 1
+        elif diff > 15:
+            score -= 5
+
+    if (item.get("syncedLyrics") or "").strip():
+        score += 5
+    elif (item.get("plainLyrics") or "").strip():
+        score += 1
+    if item.get("instrumental"):
+        score += 2
+    return score
+
+
+def pick_candidate(results: list, artist: str, title: str, duration: int) -> dict | None:
+    best = None
+    best_score = 0.0
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        has_content = bool(
+            (item.get("syncedLyrics") or "").strip()
+            or (item.get("plainLyrics") or "").strip()
+            or item.get("instrumental")
+        )
+        if not has_content:
+            continue
+        score = score_candidate(item, artist, title, duration)
+        if score > best_score:
+            best, best_score = item, score
+    return best
+
+
+def title_variants(title: str) -> list[str]:
+    variants = [clean(title)]
+    stripped = re.sub(r"\s*[\(\[].*?[\)\]]", "", title).strip()
+    if stripped and stripped not in variants:
+        variants.append(stripped)
+    split = re.split(r"\s+[-–—]\s+", stripped)[0].strip()
+    if split and split not in variants:
+        variants.append(split)
+    return variants
+
+
+def artist_variants(artist: str) -> list[str]:
+    variants = [clean(artist)]
+    primary = re.split(r"\s*(?:,|&|/|;|\bfeat\.?\b|\bft\.?\b|\bwith\b|\bx\b)\s*", artist, maxsplit=1)[0].strip()
+    if primary and primary not in variants:
+        variants.append(primary)
+    return variants
+
+
+def lookup(artist: str, title: str, album: str, duration: int) -> dict:
+    artists = [a for a in artist_variants(artist) if a] or [""]
+    titles = [t for t in title_variants(title) if t] or [""]
+    album = clean(album)
+    duration = int(round(duration)) if duration else 0
+    # Exact lookups first.
+    for want_title in titles[:2]:
+        for want_artist in artists[:2]:
+            params = {"track_name": want_title}
+            if want_artist:
+                params["artist_name"] = want_artist
+            if duration > 0:
+                attempts = [params]
+                if album:
+                    attempts.insert(0, {**params, "album_name": album})
+                for attempt in attempts:
+                    try:
+                        item = api_get("get", {**attempt, "duration": duration})
+                        if isinstance(item, dict):
+                            return from_lrclib(item)
+                    except HTTPError as error:
+                        if error.code == 404:
+                            continue
+                        return {"status": "error", "message": str(error)}
+                    except (URLError, TimeoutError, OSError, ValueError) as error:
+                        return {"status": "error", "message": str(error)}
+
+    # Fuzzy search fallback.
+    for want_title in titles[:2]:
+        for want_artist in artists[:2]:
+            params = {"track_name": want_title}
+            if want_artist:
+                params["artist_name"] = want_artist
+            try:
+                results = api_get("search", params)
+            except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+                return {"status": "error", "message": str(error)}
+            if isinstance(results, list):
+                best = pick_candidate(results, want_artist or artist, want_title, duration)
+                if best is not None:
+                    result = from_lrclib(best)
+                    if result.get("status") != "notfound":
+                        return result
+
+    return {"status": "notfound"}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--artist", default="")
+    parser.add_argument("--title", default="")
+    parser.add_argument("--album", default="")
+    parser.add_argument("--duration", type=float, default=0)
+    parser.add_argument("--url", default="", help="MPRIS xesam:url for local .lrc lookup")
+    parser.add_argument("--no-cache", action="store_true", help="skip reading cached LRCLIB responses")
+    args = parser.parse_args()
+
+    title = clean(args.title)
+    artist = clean(args.artist)
+    album = clean(args.album)
+    duration = int(round(args.duration or 0))
+
+    if not title:
+        emit({"status": "notfound"})
+        return 0
+
+    local = local_lrc(args.url.strip())
+    if local is not None:
+        has_timestamps = bool(re.search(r"\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]", local))
+        payload = {
+            "status": "ok" if has_timestamps else "plain",
+            "synced": has_timestamps,
+            "lyrics": local.strip(),
+            "source": "local",
+            "track": title,
+            "artist": artist,
+            "album": album,
+            "duration": duration,
+        }
+        emit(payload)
+        return 0
+
+    cache = cache_path(artist, title, album, duration)
+    if not args.no_cache:
+        try:
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+            age = time.time() - float(cached.get("time", 0))
+            result = cached.get("result") or {}
+            if isinstance(result, dict) and result.get("status") != "error":
+                if result.get("status") == "ok" or age < CACHE_TTL:
+                    emit(result)
+                    return 0
+        except (OSError, ValueError, TypeError):
+            pass
+
+    try:
+        result = lookup(artist, title, album, duration)
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+        emit({"status": "error", "message": str(error)})
+        return 0
+
+    if result.get("status") != "error":
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = cache.with_name(f"{cache.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps({"time": time.time(), "result": result}, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(cache)
+        except OSError:
+            pass
+
+    emit(result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

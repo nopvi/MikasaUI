@@ -23,6 +23,11 @@ MikasaUI is a personal desktop setup assembled from custom configuration plus wo
 - Source: <https://github.com/quickshell-mirror/quickshell>
 - QtQuick shell toolkit used by `config/quickshell/ref/`.
 
+### LRCLIB
+
+- Website: <https://lrclib.net>
+- Community synced-lyrics database queried on demand by `scripts/qs-lyrics`. No lyric text is bundled in this repository; responses are cached locally under `~/.cache/mikasa-ui/lyrics/`.
+
 ### rxi/json.lua (MIT)
 
 - Repository: <https://github.com/rxi/json.lua>
@@ -57,7 +62,7 @@ MikasaUI is a personal desktop setup assembled from custom configuration plus wo
 The following files are included so screenshots and the default shell look complete. They remain the property of their respective creators and are not licensed under MikasaUI's GPL-3.0 license:
 
 - `config/quickshell/ref/assets/wallpaper.png` — anime-style wallpaper; original artist/source unknown.
-- `config/quickshell/ref/assets/cover.jpg` and `cover_blur.jpg` — album artwork for "Kuura" by Claudio Constantini, used as demo cover art.
+- `config/quickshell/ref/assets/cover.jpg` and `cover_blur.jpg` — album artwork for "Kuura" by Claudio Constantini, used as the fallback cover when a player does not provide artwork. The bar pill and sidebar otherwise use the active player's MPRIS artwork.
 - The music itself is not included. `scripts/qs-kew` only looks for a track already present in your own music library.
 
 If you are a rights holder and want one of these assets removed, please open an issue.

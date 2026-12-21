@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -335,8 +336,17 @@ PanelWindow {
 
                     Image {
                         anchors.fill: parent
-                        source: Qt.resolvedUrl("assets/cover_blur.jpg")
+                        source: ShellState.trackArtUrl || Qt.resolvedUrl("assets/cover_blur.jpg")
                         fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: true
+                            blur: 1.0
+                            blurMax: 48
+                            saturation: 0.05
+                        }
                     }
 
                     Rectangle {
@@ -362,6 +372,14 @@ PanelWindow {
                                 anchors.fill: parent
                                 source: Qt.resolvedUrl("assets/cover.jpg")
                                 fillMode: Image.PreserveAspectCrop
+                            }
+                            Image {
+                                anchors.fill: parent
+                                source: ShellState.trackArtUrl || ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: true
+                                visible: status === Image.Ready
                             }
                         }
 

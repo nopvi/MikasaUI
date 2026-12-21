@@ -41,6 +41,50 @@ PanelWindow {
     property string powerProfile: "balanced"
     property date calendarDate: new Date()
     property int selectedCalendarDay: new Date().getDate()
+    property var lyricLines: []
+    property string lyricStatus: "idle"
+    property string lyricRequestKey: ""
+    property string lyricsKey: ""
+    property real mediaPosition: 0
+
+    readonly property string mediaTrackKey: ShellState.trackArtist + "\u001f" + ShellState.trackTitle + "\u001f" + ShellState.trackAlbum + "\u001f" + Math.round(ShellState.trackLength || 0)
+    readonly property int lyricLineIndex: {
+        const lines = lyricLines;
+        if (!lines || lines.length === 0)
+            return -1;
+        const pos = mediaPosition;
+        let lo = 0;
+        let hi = lines.length - 1;
+        let found = -1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (lines[mid].time <= pos + 0.2) {
+                found = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return found;
+    }
+    readonly property string currentLyric: lyricLineIndex >= 0 ? lyricLines[lyricLineIndex].text : ""
+    readonly property bool showLyric: currentLyric.length > 0
+    readonly property string mediaHeadline: showLyric ? currentLyric : (ShellState.trackTitle || "No media")
+    readonly property string mediaSubline: {
+        if (!ShellState.trackTitle)
+            return "";
+        if (showLyric)
+            return ShellState.trackTitle + (ShellState.trackArtist ? " · " + ShellState.trackArtist : "");
+        return ShellState.trackArtist || "";
+    }
+
+    onMediaTrackKeyChanged: {
+        bar.lyricLines = [];
+        bar.lyricStatus = "idle";
+        bar.syncMediaPosition();
+        if (ShellState.trackTitle)
+            lyricRequestTimer.restart();
+    }
 
     readonly property int popupWidth: 360
     readonly property int popupOpenDuration: 500
@@ -136,6 +180,76 @@ PanelWindow {
         powerProfileRefresh.restart();
     }
 
+    function parseLrc(raw): var {
+        const lines = [];
+        const rows = String(raw || "").split(/\r?\n/);
+        let offset = 0;
+        for (const row of rows) {
+            const off = row.match(/^\s*\[offset:([+-]?\d+)\]\s*$/i);
+            if (off)
+                offset = parseInt(off[1], 10) / 1000;
+        }
+        const stamp = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+        for (const row of rows) {
+            const times = [];
+            let match;
+            stamp.lastIndex = 0;
+            while ((match = stamp.exec(row)) !== null) {
+                const minutes = parseInt(match[1], 10);
+                const seconds = parseInt(match[2], 10);
+                let fraction = 0;
+                if (match[3])
+                    fraction = parseInt(match[3], 10) / Math.pow(10, match[3].length);
+                times.push(Math.max(0, minutes * 60 + seconds + fraction - offset));
+            }
+            if (times.length === 0)
+                continue;
+            const text = row.replace(stamp, "").replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g, "").trim();
+            if (text.length === 0)
+                continue;
+            for (const time of times)
+                lines.push({ time: time, text: text });
+        }
+        lines.sort((a, b) => a.time - b.time);
+        return lines;
+    }
+
+    function syncMediaPosition(): void {
+        bar.mediaPosition = ShellState.activePlayer ? ShellState.activePlayer.position : 0;
+    }
+
+    function requestLyrics(): void {
+        if (!ShellState.trackTitle) {
+            bar.lyricLines = [];
+            bar.lyricStatus = "idle";
+            bar.lyricsKey = "";
+            return;
+        }
+        const key = bar.mediaTrackKey;
+        if (key === bar.lyricsKey && bar.lyricStatus !== "idle" && bar.lyricStatus !== "error")
+            return;
+        bar.lyricsKey = key;
+        bar.lyricRequestKey = key;
+        bar.lyricLines = [];
+        bar.lyricStatus = "loading";
+        lyricsProc.running = false;
+        lyricsProc.command = [
+            "python3",
+            Quickshell.env("HOME") + "/.local/bin/qs-lyrics",
+            "--artist", ShellState.trackArtist || "",
+            "--title", ShellState.trackTitle || "",
+            "--album", ShellState.trackAlbum || "",
+            "--duration", String(Math.round(ShellState.trackLength || 0)),
+            "--url", ShellState.trackUrl || ""
+        ];
+        lyricsProc.running = true;
+    }
+
+    function refreshLyrics(): void {
+        bar.lyricsKey = "";
+        bar.requestLyrics();
+    }
+
     function updateClock(): void {
         const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         const d = new Date();
@@ -146,7 +260,12 @@ PanelWindow {
         clockText = `${days[d.getDay()]}, ${dd}/${mm}/${d.getFullYear()}   ${hh}:${mi}`;
     }
 
-    Component.onCompleted: updateClock()
+    Component.onCompleted: {
+        updateClock();
+        bar.syncMediaPosition();
+        if (ShellState.trackTitle)
+            lyricRequestTimer.restart();
+    }
 
     Timer {
         interval: 10000
@@ -213,6 +332,72 @@ PanelWindow {
         repeat: true
         triggeredOnStart: true
         onTriggered: powerProfileProc.running = true
+    }
+
+    Timer {
+        id: lyricRequestTimer
+        interval: 350
+        repeat: false
+        onTriggered: bar.requestLyrics()
+    }
+
+    Timer {
+        interval: 150
+        repeat: true
+        running: ShellState.playing && ShellState.activePlayer !== null
+        onTriggered: bar.syncMediaPosition()
+    }
+
+    Connections {
+        target: ShellState.activePlayer
+        ignoreUnknownSignals: true
+        function onPositionChanged(): void { bar.syncMediaPosition(); }
+        function onTrackChanged(): void { bar.syncMediaPosition(); }
+        function onIsPlayingChanged(): void { bar.syncMediaPosition(); }
+    }
+
+    Process {
+        id: lyricsProc
+        command: ["true"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (bar.lyricRequestKey !== bar.mediaTrackKey)
+                    return;
+                let data = null;
+                try {
+                    data = JSON.parse(text.trim());
+                } catch (e) {
+                    data = null;
+                }
+                if (data && data.status === "ok" && data.synced && data.lyrics) {
+                    const parsed = bar.parseLrc(data.lyrics);
+                    bar.lyricLines = parsed;
+                    bar.lyricStatus = parsed.length > 0 ? "synced" : "none";
+                } else if (data && data.status === "instrumental") {
+                    bar.lyricLines = [];
+                    bar.lyricStatus = "instrumental";
+                } else if (data && (data.status === "notfound" || data.status === "plain")) {
+                    bar.lyricLines = [];
+                    bar.lyricStatus = data.status;
+                } else {
+                    bar.lyricLines = [];
+                    bar.lyricStatus = "error";
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: mediaTextAnim
+        NumberAnimation {
+            target: mediaHeadlineText
+            property: "opacity"
+            from: 0.0
+            to: 1.0
+            duration: 220
+            easing.type: Easing.OutQuad
+        }
     }
 
     NumberAnimation {
@@ -377,25 +562,97 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         bg: bar.theme.barPill
-        hPadding: 15
-        spacing: 8
+        pillHeight: 38
+        hPadding: 9
+        spacing: 9
         interactive: true
-        Icon {
-            name: ShellState.playing ? "pause" : "music_note"
-            iconSize: 17
-            color: bar.theme.text
+
+        Behavior on implicitWidth {
+            NumberAnimation {
+                duration: 260
+                easing.type: Easing.OutCubic
+            }
         }
-        Text {
-            text: ShellState.trackTitle
-                  ? ShellState.trackTitle + (ShellState.trackArtist ? " - " + ShellState.trackArtist : "")
-                  : "No media"
-            color: bar.theme.text
-            font.family: bar.theme.fontFamily
-            font.pixelSize: 14
-            font.weight: 500
-            width: Math.min(implicitWidth, 360)
-            elide: Text.ElideRight
+
+        Item {
+            width: 28
+            height: 28
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 8
+                color: "#33162a47"
+                clip: true
+
+                Image {
+                    id: mediaArt
+                    anchors.fill: parent
+                    source: ShellState.trackArtUrl || ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: true
+                    visible: status === Image.Ready
+                }
+
+                Icon {
+                    anchors.centerIn: parent
+                    visible: !mediaArt.visible
+                    name: "music_note"
+                    iconSize: 16
+                    color: bar.theme.text
+                }
+            }
+
+            Rectangle {
+                width: 14
+                height: 14
+                radius: 7
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: -2
+                anchors.bottomMargin: -2
+                color: "#e6112439"
+                border.width: 1
+                border.color: "#66a9c4e8"
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: ShellState.playing ? "pause" : "play_arrow"
+                    iconSize: 9
+                    color: "#f2f6fd"
+                }
+            }
         }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: -1
+
+            Text {
+                id: mediaHeadlineText
+                text: bar.mediaHeadline
+                color: bar.theme.text
+                font.family: bar.theme.fontFamily
+                font.pixelSize: bar.showLyric ? 13 : 14
+                font.weight: 500
+                width: Math.min(implicitWidth, 330)
+                elide: Text.ElideRight
+                onTextChanged: mediaTextAnim.restart()
+            }
+
+            Text {
+                visible: text.length > 0
+                text: bar.mediaSubline
+                color: bar.theme.textDim
+                opacity: 0.9
+                font.family: bar.theme.fontFamily
+                font.pixelSize: 10
+                font.weight: 400
+                width: Math.min(implicitWidth, 330)
+                elide: Text.ElideRight
+            }
+        }
+
         onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
                     bar.launch(Quickshell.env("HOME") + "/.local/bin/qs-kew-toggle");
@@ -1134,10 +1391,19 @@ PanelWindow {
                 wifiNetworks: bar.wifiDevice ? bar.wifiDevice.networks.values.length : 0,
                 bluetoothDevices: bar.bluetoothAdapter ? bar.bluetoothAdapter.devices.values.length : 0,
                 audioOutputs: bar.audioOutputs.length,
-                powerProfile: bar.powerProfile
+                powerProfile: bar.powerProfile,
+                album: ShellState.trackAlbum,
+                artUrl: ShellState.trackArtUrl,
+                position: bar.mediaPosition,
+                length: ShellState.trackLength,
+                lyricStatus: bar.lyricStatus,
+                lyricIndex: bar.lyricLineIndex,
+                lyricCount: bar.lyricLines.length,
+                lyricLine: bar.currentLyric
             });
         }
         function popup(kind: string): void { bar.togglePopup(kind, bar.contentItem); }
         function closePopup(): void { bar.closePopup(); }
+        function refreshLyrics(): void { bar.refreshLyrics(); }
     }
 }
