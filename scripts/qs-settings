@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Read and write persistent MikasaUI shell preferences."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+
+DEFAULTS = {
+    "accent": "blue",
+    "recordAudio": "mute",
+}
+ALLOWED = {
+    "accent": {"blue", "teal", "rose", "amber"},
+    "recordAudio": {"mute", "sound", "mic", "both"},
+}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+
+def settings_path() -> Path:
+    state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return state_home / "mikasa-ui" / "settings.json"
+
+
+def load() -> dict[str, object]:
+    try:
+        value = json.loads(settings_path().read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save(value: dict[str, object]) -> None:
+    target = settings_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".settings.", dir=target.parent, text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(value, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+        os.replace(temporary, target)
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+
+def wallpaper_path(value: str) -> str:
+    parsed = urlparse(value)
+    if parsed.scheme and parsed.scheme != "file":
+        raise ValueError("Wallpaper must be a local image file")
+    if parsed.scheme == "file" and parsed.netloc not in ("", "localhost"):
+        raise ValueError("Remote file URLs are not supported")
+    filename = unquote(parsed.path) if parsed.scheme == "file" else value
+    path = Path(filename).expanduser().resolve(strict=True)
+    if not path.is_file() or path.suffix.lower() not in IMAGE_SUFFIXES:
+        raise ValueError("Choose an existing PNG, JPEG, WebP or BMP image")
+    return str(path)
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) == 2 and argv[1] == "dump":
+        value = {**DEFAULTS, **load()}
+        print(json.dumps(value))
+        return 0
+
+    if len(argv) == 4 and argv[1] == "get":
+        key, fallback = argv[2], argv[3]
+        print(load().get(key, fallback))
+        return 0
+
+    if len(argv) == 4 and argv[1] == "set":
+        key, value = argv[2], argv[3]
+        if key == "wallpaper":
+            value = wallpaper_path(value)
+        elif key in ALLOWED and value not in ALLOWED[key]:
+            raise ValueError(f"Unsupported value for {key}: {value}")
+        elif key not in ALLOWED:
+            raise ValueError(f"Unsupported setting: {key}")
+        settings = load()
+        settings[key] = value
+        save(settings)
+        return 0
+
+    if len(argv) == 3 and argv[1] == "reset":
+        key = argv[2]
+        if key not in (*ALLOWED.keys(), "wallpaper"):
+            raise ValueError(f"Unsupported setting: {key}")
+        settings = load()
+        settings.pop(key, None)
+        save(settings)
+        return 0
+
+    print("Usage: qs-settings dump | get KEY DEFAULT | set KEY VALUE | reset KEY", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main(sys.argv))
+    except (OSError, ValueError) as error:
+        print(f"qs-settings: {error}", file=sys.stderr)
+        raise SystemExit(1)

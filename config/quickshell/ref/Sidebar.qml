@@ -287,14 +287,15 @@ PanelWindow {
                     { "icon": "wifi", "on": ShellState.wifiOn, "key": "wifi" },
                     { "icon": "bluetooth", "on": ShellState.bluetoothOn, "key": "bt" },
                     { "icon": "flashlight_on", "on": ShellState.flashlightOn, "key": "flash" },
-                    { "icon": "energy_savings_leaf", "on": ShellState.powerSaverOn, "key": "eco" }
+                    { "icon": "energy_savings_leaf", "on": ShellState.powerSaverOn, "key": "eco" },
+                    { "icon": "settings", "on": ShellState.settingsOpen, "key": "settings" }
                 ]
 
                 Rectangle {
                     required property var modelData
                     required property int index
 
-                    width: (toggleRow.width - toggleRow.spacing * 3) / 4
+                    width: (toggleRow.width - toggleRow.spacing * 4) / 5
                     height: toggleRow.height
                     radius: 13
                     color: modelData.on ? root.theme.toggleActive : root.theme.toggleInactive
@@ -315,6 +316,7 @@ PanelWindow {
                             case "bt": ShellState.toggleBluetooth(); break;
                             case "flash": root.toggleFlashlight(); break;
                             case "eco": ShellState.togglePowerSaver(); break;
+                            case "settings": root.open = false; ShellState.settingsOpen = true; break;
                             }
                         }
                     }

@@ -18,7 +18,7 @@ PanelWindow {
 
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("assets/wallpaper.png")
+        source: ShellState.wallpaperPath
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
         cache: true

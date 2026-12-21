@@ -48,7 +48,7 @@ Item {
     Image {
         anchors.fill: parent
         anchors.margins: -24
-        source: Qt.resolvedUrl("assets/wallpaper.png")
+        source: ShellState.wallpaperPath
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
         cache: true

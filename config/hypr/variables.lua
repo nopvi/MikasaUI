@@ -142,6 +142,7 @@ return {
     kbLauncher                 = "SUPER + Space",
     kbSession                  = "CTRL + ALT + Delete",
     kbShowSidebar              = "SUPER + N",
+    kbSettings                 = "SUPER + I",
     kbClearNotifs              = "CTRL + ALT + C",
     kbLock                     = "SUPER + L",
     kbRestoreLock              = "SUPER + ALT + L",

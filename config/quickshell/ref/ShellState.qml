@@ -20,7 +20,12 @@ QtObject {
 
     property bool dnd: false
     property bool locked: false
+    property bool settingsOpen: false
     property int notificationCount: 0
+    property string accentName: "blue"
+    property string appVersion: "0.2.0-dev"
+    property string defaultWallpaperPath: Qt.resolvedUrl("assets/wallpaper.png").toString()
+    property string wallpaperPath: defaultWallpaperPath
 
     property bool recordingActive: false
     property bool recordingPaused: false
@@ -35,6 +40,16 @@ QtObject {
     readonly property string homeDir: Quickshell.env("HOME")
     readonly property string recordHelper: homeDir + "/.local/bin/qs-record"
     readonly property string screenshotHelper: homeDir + "/.local/bin/qs-screenshot"
+    readonly property string settingsHelper: homeDir + "/.local/bin/qs-settings"
+
+    property FileView versionFile: FileView {
+        path: Qt.resolvedUrl("VERSION")
+        onLoaded: {
+            const version = text().trim();
+            if (version.length > 0)
+                root.appVersion = version;
+        }
+    }
 
     readonly property var players: Mpris.players.values
     readonly property var activePlayer: {
@@ -85,6 +100,52 @@ QtObject {
         Quickshell.execDetached(["powerprofilesctl", "set", powerSaverOn ? "power-saver" : "balanced"]);
     }
 
+    function setAccentName(name: string): void {
+        if (["blue", "teal", "rose", "amber"].indexOf(name) < 0)
+            return;
+        root.accentName = name;
+        Quickshell.execDetached([root.settingsHelper, "set", "accent", name]);
+    }
+
+    function setWallpaper(path: string): void {
+        if (!path)
+            return;
+        root.wallpaperPath = path;
+        Quickshell.execDetached([root.settingsHelper, "set", "wallpaper", path]);
+    }
+
+    function resetWallpaper(): void {
+        root.wallpaperPath = root.defaultWallpaperPath;
+        Quickshell.execDetached([root.settingsHelper, "reset", "wallpaper"]);
+    }
+
+    function setRecordAudioMode(mode: string): void {
+        if (root.recordingActive || ["mute", "sound", "mic", "both"].indexOf(mode) < 0)
+            return;
+        root.recordAudioMode = mode;
+        Quickshell.execDetached([root.settingsHelper, "set", "recordAudio", mode]);
+    }
+
+    property Process settingsLoader: Process {
+        command: [root.settingsHelper, "dump"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const settings = JSON.parse(text.trim());
+                    if (["blue", "teal", "rose", "amber"].indexOf(settings.accent) >= 0)
+                        root.accentName = settings.accent;
+                    if (["mute", "sound", "mic", "both"].indexOf(settings.recordAudio) >= 0)
+                        root.recordAudioMode = settings.recordAudio;
+                    if (settings.wallpaper)
+                        root.wallpaperPath = settings.wallpaper;
+                } catch (e) {
+                    console.warn("Unable to load MikasaUI settings:", e);
+                }
+            }
+        }
+    }
+
     function togglePlayback(): void {
         if (!activePlayer)
             return;
@@ -119,11 +180,6 @@ QtObject {
     function toggleRepeat(): void {
         if (activePlayer && activePlayer.loopSupported)
             activePlayer.loopState = activePlayer.loopState === 0 ? 1 : 0;
-    }
-
-    function setRecordAudioMode(mode: string): void {
-        if (!root.recordingActive)
-            root.recordAudioMode = mode;
     }
 
     function recordingAudioLabel(mode: string): string {

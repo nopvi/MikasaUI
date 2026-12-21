@@ -23,6 +23,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Top bar**: workspace pills, active window title (click to switch windows), dynamic MPRIS media pill with cover art and synced lyrics, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
 - **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist. While a track plays, the bar periodically checks the player's real MPRIS `Position` so lyrics stay aligned even when Spotify reports a stale position on track changes.
 - **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
+- **Built-in Settings**: full-screen network, Bluetooth, personalization, sound, power, shell and About pages, with saved Wi-Fi and device controls, live wallpaper preview, persistent accent colour and MikasaUI version details.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
 - **Fluid panel motion**: the sidebar slides and fades in from the screen edge, quick settings settle into place from the bar, and the recording controls rise from the bottom with matching easing.
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, screenshot and recording buttons with audio modes (mute, system, microphone, system + microphone), a Do Not Disturb switch and the notification centre.
@@ -43,6 +44,10 @@ The repository packages the setup as it runs day to day: install it with `instal
 | Launcher | Sidebar |
 | --- | --- |
 | ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar with capture controls and audio modes](assets/screenshots/sidebar.png) |
+
+| Built-in Settings |
+| --- |
+| ![MikasaUI built-in Settings showing the Personalization page with wallpaper preview and accent colours](assets/screenshots/settings.png) |
 
 | Synced media pill | Session menu |
 | --- | --- |
@@ -181,6 +186,12 @@ The active process, output file, paused state, start time, audio mode and captur
 
 `Super + L` locks the session through Quickshell's PAM context, and `Super + Alt + L` restarts the shell and locks again if it was stopped. The lock screen blurs and tints the active wallpaper, shows the current time and date in the same capsule style as the bar, and presents a glass login card for the current user. Type a password and press Enter (or click Unlock); the eye button toggles password visibility, and a failed attempt clears the field with a short inline error. Check that PAM authentication works on your system before relying on it.
 
+### Built-in Settings
+
+Press `Super + I` or choose the gear in the sidebar to open Settings. The Network page scans for Wi-Fi, connects to open and saved networks, and asks for a password when needed. Bluetooth lists nearby devices and supports pairing, connect and disconnect. Personalization selects a local wallpaper for both the desktop and lock screen and offers four saved accent colours. Sound controls output volume and active sink; Power controls brightness and the power profile; Shell sets Do Not Disturb and the default recording audio mode. About shows the MikasaUI build version, Hyprland, Quickshell and kernel versions.
+
+Settings are saved under `$XDG_STATE_HOME/mikasa-ui/settings.json` (or `~/.local/state/mikasa-ui/settings.json` when `XDG_STATE_HOME` is unset). Wallpaper selection stores the local image path; use **Restore default** to switch back to the bundled wallpaper.
+
 ### Other helpers
 
 - `Super + Space` opens fuzzel; `Ctrl + Alt + Delete` opens the session menu (lock, suspend, restart, power off, log out).
@@ -194,6 +205,7 @@ Quickshell IPC is available for scripting:
 QS="qs -p $HOME/.config/quickshell/ref"
 $QS ipc call bar popup sound
 $QS ipc call sidebar toggle
+$QS ipc call settings page network
 $QS ipc call media toggle
 $QS ipc call session lock
 ```
@@ -206,6 +218,7 @@ $QS ipc call session lock
 | --- | --- |
 | `Super + Space` | Open launcher (fuzzel) |
 | `Super + N` / `Super + Shift + N` | Toggle sidebar / Do Not Disturb |
+| `Super + I` | Open built-in MikasaUI Settings |
 | `Ctrl + Alt + C` | Clear notifications |
 | `Super + M` / `Super + K` | Toggle or focus kew music player |
 | `Ctrl + Alt + Delete` | Session menu |
@@ -289,6 +302,7 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/quickshell/ref/ShellState.qml` | Active MPRIS player selection, playback controls, shared shell state and recording status polling |
 | `~/.config/quickshell/ref/Bar.qml` | Top bar, media pill with synced lyrics and quick settings popups |
 | `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card, capture controls and notification server |
+| `~/.config/quickshell/ref/Settings.qml` | Built-in settings pages for network, devices, wallpaper, sound, power, shell and About |
 | `~/.config/quickshell/ref/RecordingOverlay.qml` | Floating recording pill with elapsed time, pause/resume and stop buttons |
 | `~/.config/quickshell/ref/LockScreen.qml` | Lock screen session lock and PAM authentication |
 | `~/.config/quickshell/ref/LockSurface.qml` | Lock screen layout, blurred wallpaper, clock and password card |
@@ -309,6 +323,7 @@ Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper,
 | `qs-ref-restart`, `qs-ref-stop` | Reload or stop the `ref` Quickshell config |
 | `qs-screenshot` | Screenshot helper: `full`, `edit`, `region` |
 | `qs-record` | Screen recorder helper: toggle modes `screen`, `sound`, `region`, `region-sound`; explicit `start [screen\|region] [mute\|sound\|mic\|both]`, `pause`, `resume`, `toggle-pause`, `stop`, `status` |
+| `qs-settings` | Read and write saved MikasaUI shell preferences |
 | `qs-kew`, `qs-kew-toggle` | Start kew with optional default track; show/hide/focus its window |
 | `qs-lyrics` | Synced lyric lookup for the media pill: local `.lrc` sidecar first, then LRCLIB with caching |
 | `qs-sysinfo` | CPU and RAM summary for the bar |

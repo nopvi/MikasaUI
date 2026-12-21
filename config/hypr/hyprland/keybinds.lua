@@ -67,6 +67,7 @@ create_bind(
 -- Misc
 create_bind(vars.kbSession, hl.dsp.exec_cmd(home .. "/.local/bin/qs-session-menu"))
 create_bind(vars.kbShowSidebar, hl.dsp.exec_cmd(qs_call("sidebar", "toggle")))
+create_bind(vars.kbSettings, hl.dsp.exec_cmd(qs_call("settings", "toggle")))
 create_bind(vars.kbClearNotifs, hl.dsp.exec_cmd(qs_call("sidebar", "clear")), locked)
 create_bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(qs_call("sidebar", "toggleDnd")))
 create_bind(vars.kbKew, hl.dsp.exec_cmd(home .. "/.local/bin/qs-kew-toggle"))

@@ -9,6 +9,7 @@ ShellRoot {
     Bar { theme: theme }
     Sidebar { theme: theme }
     RecordingOverlay { theme: theme }
+    Settings { theme: theme }
     LockScreen { theme: theme }
 
     IpcHandler {
@@ -23,4 +24,5 @@ ShellRoot {
         target: "session"
         function lock(): void { ShellState.locked = true; }
     }
+
 }
