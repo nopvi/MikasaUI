@@ -180,6 +180,16 @@ PanelWindow {
         powerProfileRefresh.restart();
     }
 
+    function runSessionAction(action: string): void {
+        bar.closePopup();
+        if (action === "logout")
+            Quickshell.execDetached(["hyprctl", "dispatch", "exit"]);
+        else if (action === "restart")
+            Quickshell.execDetached(["systemctl", "reboot"]);
+        else if (action === "shutdown")
+            Quickshell.execDetached(["systemctl", "poweroff"]);
+    }
+
     function parseLrc(raw): var {
         const lines = [];
         const rows = String(raw || "").split(/\r?\n/);
@@ -790,6 +800,20 @@ PanelWindow {
                 font.weight: 500
             }
         }
+
+        Pill {
+            id: profilePill
+            bg: bar.theme.barPill
+            hPadding: 10
+            interactive: true
+            onClicked: bar.togglePopup("session", profilePill)
+
+            Icon {
+                name: "account_circle"
+                iconSize: 19
+                color: bar.theme.text
+            }
+        }
     }
 
     PopupWindow {
@@ -804,7 +828,8 @@ PanelWindow {
               : bar.popupKind === "wifi-password" ? 300
               : bar.popupKind === "bluetooth" ? 450
               : bar.popupKind === "sound" ? 460
-              : bar.popupKind === "power" ? 280 : 220
+              : bar.popupKind === "power" ? 280
+              : bar.popupKind === "session" ? 240 : 220
         visible: bar.popupKind !== ""
         grabFocus: true
         color: "transparent"
@@ -850,6 +875,7 @@ PanelWindow {
                             : bar.popupKind === "sound" ? "Sound"
                             : bar.popupKind === "calendar" ? "Calendar"
                             : bar.popupKind === "power" ? "Battery & power"
+                            : bar.popupKind === "session" ? "Session"
                             : "System"
                         color: bar.theme.text
                         font.family: bar.theme.fontFamily
@@ -1354,6 +1380,70 @@ PanelWindow {
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter
                         topPadding: 3
+                    }
+                }
+
+                // Session actions
+                Column {
+                    visible: bar.popupKind === "session"
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { action: "logout", title: "Log out", subtitle: "End this desktop session", icon: "logout" },
+                            { action: "restart", title: "Restart", subtitle: "Restart the computer", icon: "restart_alt" },
+                            { action: "shutdown", title: "Shut down", subtitle: "Power off the computer", icon: "power_settings_new" }
+                        ]
+
+                        Rectangle {
+                            required property var modelData
+                            width: parent.width
+                            height: 46
+                            radius: 10
+                            color: sessionActionArea.containsMouse ? "#294361" : "#1b314a"
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 11
+                                anchors.rightMargin: 11
+                                spacing: 10
+
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: modelData.icon
+                                    iconSize: 18
+                                    color: bar.theme.textDim
+                                }
+
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 1
+
+                                    Text {
+                                        text: modelData.title
+                                        color: bar.theme.text
+                                        font.family: bar.theme.fontFamily
+                                        font.pixelSize: 12
+                                        font.weight: 500
+                                    }
+                                    Text {
+                                        text: modelData.subtitle
+                                        color: bar.theme.textMuted
+                                        font.family: bar.theme.fontFamily
+                                        font.pixelSize: 9
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: sessionActionArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bar.runSessionAction(modelData.action)
+                            }
+                        }
                     }
                 }
 

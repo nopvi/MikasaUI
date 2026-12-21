@@ -22,6 +22,7 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Terminal startup banner**: fish greets you with a MikasaUI ASCII banner and a compact `fastfetch` summary when `fastfetch` is installed.
 - **Top bar**: workspace pills, active window title (click to switch windows), dynamic MPRIS media pill with cover art and synced lyrics, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
 - **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist.
+- **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
 - **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
 - **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card that uses the current track's artwork with a blurred backdrop, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
 - **Lock screen**: PAM-backed session lock (`WlSessionLock`) with clock and password prompt.
@@ -42,9 +43,9 @@ The repository packages the setup as it runs day to day: install it with `instal
 | --- | --- |
 | ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar](assets/screenshots/sidebar.png) |
 
-| Synced media pill |
-| --- |
-| ![Media pill showing album art and a synced lyric](assets/screenshots/media-lyrics.png) |
+| Synced media pill | Session menu |
+| --- | --- |
+| ![Media pill showing album art and a synced lyric](assets/screenshots/media-lyrics.png) | ![Session menu with Log out, Restart and Shut down](assets/screenshots/session-menu.png) |
 
 <p align="center">
   <img src="assets/screenshots/kew.png" alt="kew music player in the Kuura theme" width="560">
@@ -118,6 +119,7 @@ Useful options:
 
 - The **left logo pill** opens fuzzel; **workspace pills** focus their workspace; the **window title pill** opens a window switcher.
 - The **center media pill** shows the active MPRIS player's cover art and either the current synced lyric line (with track and artist below) or the track title and artist. Left click toggles playback, right click opens/focuses kew. Use `qs -p ~/.config/quickshell/ref ipc call bar refreshLyrics` to retry a lyric lookup.
+- The **profile icon** at the far right opens the session menu with Log out, Restart and Shut down.
 - **Connectivity icons**: click Wi-Fi or Bluetooth to open their popup, right click to toggle the radio. The power icon opens power profiles; the bell toggles Do Not Disturb.
 - **System pill** (CPU/RAM) opens a system summary; the **battery pill** opens power profiles.
 - **Volume pill**: click for sound output settings, right click to mute, scroll to change volume.
