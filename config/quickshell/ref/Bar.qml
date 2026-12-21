@@ -46,7 +46,12 @@ PanelWindow {
     property string lyricRequestKey: ""
     property string lyricsKey: ""
     property real mediaPosition: 0
+    property real mediaPositionOffset: 0
+    property string positionProbePlayer: ""
+    property string positionProbeTrack: ""
+    property int positionProbeState: -1
 
+    readonly property string activePlayerName: ShellState.activePlayer ? ShellState.activePlayer.dbusName : ""
     readonly property string mediaTrackKey: ShellState.trackArtist + "\u001f" + ShellState.trackTitle + "\u001f" + ShellState.trackAlbum + "\u001f" + Math.round(ShellState.trackLength || 0)
     readonly property int lyricLineIndex: {
         const lines = lyricLines;
@@ -78,10 +83,17 @@ PanelWindow {
         return ShellState.trackArtist || "";
     }
 
+    onActivePlayerNameChanged: {
+        bar.resetMediaPosition();
+        bar.schedulePositionProbe(300);
+    }
+
     onMediaTrackKeyChanged: {
         bar.lyricLines = [];
         bar.lyricStatus = "idle";
+        bar.mediaPositionOffset = 0;
         bar.syncMediaPosition();
+        bar.schedulePositionProbe(400);
         if (ShellState.trackTitle)
             lyricRequestTimer.restart();
     }
@@ -225,7 +237,45 @@ PanelWindow {
     }
 
     function syncMediaPosition(): void {
-        bar.mediaPosition = ShellState.activePlayer ? ShellState.activePlayer.position : 0;
+        const player = ShellState.activePlayer;
+        if (!player) {
+            bar.mediaPosition = 0;
+            return;
+        }
+        bar.mediaPosition = Math.max(0, Number(player.position || 0) + bar.mediaPositionOffset);
+    }
+
+    function resetMediaPosition(): void {
+        bar.mediaPositionOffset = 0;
+        bar.syncMediaPosition();
+    }
+
+    function schedulePositionProbe(delay: int): void {
+        if (!ShellState.activePlayer)
+            return;
+        positionProbeDebounce.interval = delay;
+        positionProbeDebounce.restart();
+    }
+
+    // Quickshell extrapolates MPRIS Position and only re-reads it on seek, track or
+    // state changes. Spotify can report a lagging position at those moments, which
+    // leaves the extrapolation offset for the whole track. Poll the player's real
+    // position and correct the offset while it plays.
+    function probeMediaPosition(): void {
+        const player = ShellState.activePlayer;
+        if (!player || !player.dbusName || !player.positionSupported || positionProbe.running)
+            return;
+        bar.positionProbePlayer = player.dbusName;
+        bar.positionProbeTrack = bar.mediaTrackKey;
+        bar.positionProbeState = player.playbackState;
+        positionProbe.command = [
+            "busctl", "--user", "get-property",
+            player.dbusName,
+            "/org/mpris/MediaPlayer2",
+            "org.mpris.MediaPlayer2.Player",
+            "Position"
+        ];
+        positionProbe.running = true;
     }
 
     function requestLyrics(): void {
@@ -352,6 +402,20 @@ PanelWindow {
     }
 
     Timer {
+        id: positionProbeDebounce
+        interval: 400
+        repeat: false
+        onTriggered: bar.probeMediaPosition()
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: ShellState.playing && ShellState.activePlayer !== null
+        onTriggered: bar.probeMediaPosition()
+    }
+
+    Timer {
         interval: 150
         repeat: true
         running: ShellState.playing && ShellState.activePlayer !== null
@@ -361,9 +425,39 @@ PanelWindow {
     Connections {
         target: ShellState.activePlayer
         ignoreUnknownSignals: true
-        function onPositionChanged(): void { bar.syncMediaPosition(); }
+        function onPositionChanged(): void {
+            bar.syncMediaPosition();
+            bar.schedulePositionProbe(250);
+        }
         function onTrackChanged(): void { bar.syncMediaPosition(); }
-        function onIsPlayingChanged(): void { bar.syncMediaPosition(); }
+        function onIsPlayingChanged(): void {
+            bar.resetMediaPosition();
+            bar.schedulePositionProbe(300);
+        }
+    }
+
+    Process {
+        id: positionProbe
+        command: ["true"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const match = /^[xt]\s+(-?\d+)\s*$/.exec(text.trim());
+                const player = ShellState.activePlayer;
+                if (!match || !player)
+                    return;
+                if (player.dbusName !== bar.positionProbePlayer)
+                    return;
+                if (bar.mediaTrackKey !== bar.positionProbeTrack || player.playbackState !== bar.positionProbeState)
+                    return;
+                const real = Number(match[1]) / 1000000;
+                if (!isFinite(real) || real < 0)
+                    return;
+                const drift = real - Number(player.position || 0);
+                bar.mediaPositionOffset = Math.abs(drift) > 1.0 ? drift : 0;
+                bar.syncMediaPosition();
+            }
+        }
     }
 
     Process {
@@ -1485,6 +1579,7 @@ PanelWindow {
                 album: ShellState.trackAlbum,
                 artUrl: ShellState.trackArtUrl,
                 position: bar.mediaPosition,
+                positionOffset: bar.mediaPositionOffset,
                 length: ShellState.trackLength,
                 lyricStatus: bar.lyricStatus,
                 lyricIndex: bar.lyricLineIndex,
