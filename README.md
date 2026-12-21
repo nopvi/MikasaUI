@@ -1,0 +1,313 @@
+# MikasaUI
+
+A blue-toned Hyprland desktop for Linux: a small custom Quickshell shell, matching terminal and launcher themes, and a kew music player layout made for the Kuura palette.
+
+![MikasaUI desktop](assets/screenshots/hero.png)
+
+## Features
+
+- **Custom Quickshell shell** (`ref`): top bar, media pill, quick settings popups, right sidebar, notification center and lock screen.
+- **Top bar**: workspace pills, active window title (click to switch windows), MPRIS now-playing pill, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
+- **Quick settings popups**: Wi-Fi picker with password prompt, Bluetooth devices, sound output and volume, inline calendar, power profiles and system summary.
+- **Sidebar**: quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), media card with playback controls, volume and brightness sliders, a Do Not Disturb switch and the notification centre.
+- **Lock screen**: PAM-backed session lock (`WlSessionLock`) with clock and password prompt.
+- **Hyprland in Lua**: window rules, special workspaces, animations, gestures and a full shortcut set built on Hyprland's Lua configuration provider.
+- **kew integration**: floating terminal music player on `special:music`, custom layout, Kuura theme and MPRIS controls in the shell.
+- **Screenshots and recording**: save straight to the XDG pictures/videos directory (`~/Gambar` and `~/Video` on Indonesian locales, `~/Pictures` and `~/Videos` otherwise).
+- **Small helper scripts**: clipboard history picker, emoji picker, window switcher, session menu, power profile menu, calendar popup and system monitor output.
+- **Self-contained configs**: no external Caelestia runtime dependency is required to run the packaged configuration.
+
+## Screenshots
+
+| Desktop with kew | Quick settings |
+| --- | --- |
+| ![Desktop with kew music player](assets/screenshots/desktop.png) | ![Sound quick settings](assets/screenshots/quick-settings.png) |
+
+| Launcher | Sidebar |
+| --- | --- |
+| ![Fuzzel launcher](assets/screenshots/launcher.png) | ![Sidebar](assets/screenshots/sidebar.png) |
+
+<p align="center">
+  <img src="assets/screenshots/kew.png" alt="kew music player in the Kuura theme" width="560">
+</p>
+
+## Requirements
+
+Tested on Arch Linux / CachyOS with Hyprland `0.57.2` (Lua config provider), Quickshell `0.3.2`, kew `4.4.5`, Qt 6 and a 1920x1080 display.
+
+The Hyprland configuration uses `hyprland.lua`, so a Hyprland build with the Lua config provider is required.
+
+### Packages (Arch Linux / CachyOS)
+
+```bash
+sudo pacman -S --needed \
+  hyprland quickshell foot fuzzel kew \
+  grim slurp swappy gpu-screen-recorder hyprpicker \
+  wl-clipboard cliphist ydotool libnotify \
+  wireplumber libpulse networkmanager bluez-utils \
+  power-profiles-daemon brightnessctl \
+  polkit-gnome gnome-keyring trash-cli \
+  python jq procps-ng util-linux xdg-user-dirs \
+  ttf-rubik-vf ttf-material-symbols-variable ttf-jetbrains-mono-nerd
+```
+
+Optional applications referenced by the default keybinds and rules: `firefox`, `codium`, `thunar`, `btop`, `spicetify` and Spotify. The helper scripts fall back to system binaries when `~/.local/opt/quickshell` or `~/.local/opt/kew` are not present.
+
+Other distributions work if the equivalent commands are available, but note that:
+
+- `~/.config/quickshell/ref/pam/qs-lock` includes `/etc/pam.d/system-auth`, which is Arch-specific. Adjust it for your distro's PAM layout.
+- Package names and paths for Polkit/GeoClue agents differ between distributions; startup commands are guarded so missing optional agents are simply skipped.
+
+## Installation
+
+```bash
+git clone https://github.com/nopvi/MikasaUI.git
+cd MikasaUI
+./install.sh
+```
+
+The installer:
+
+- checks for required commands and warns about missing optional tools and fonts;
+- copies `config/hypr` to `~/.config/hypr`, `config/quickshell/ref` to `~/.config/quickshell/ref`, `config/foot`, `config/fuzzel` and the kew layout/theme files to `~/.config/kew`;
+- installs the helper scripts into `~/.local/bin`;
+- backs up every path it replaces to `~/.local/state/mikasa-ui/backup-<timestamp>/`;
+- keeps your existing `~/.config/hypr/user-vars.lua` and `user-config.lua` overrides.
+
+Useful options:
+
+```bash
+./install.sh --dry-run    # show what would be copied or backed up
+./install.sh --skip-deps  # skip the dependency check
+```
+
+### After installing
+
+1. Log out and back into Hyprland to start everything with the new configuration, or reload in the current session:
+
+   ```bash
+   hyprctl reload && ~/.local/bin/qs-ref-restart
+   ```
+
+2. Make sure `~/.local/bin` is in your `PATH`. The Hyprland environment config adds it automatically.
+3. If kew was used before, it may already have `~/.local/state/kew/kewstaterc` with its own theme selection. Run `kew theme kuura` and select the Kuura theme with the TrueColor colour mode in kew's settings; `kewrc` already points at `kuura` for fresh setups.
+4. Confirm your XDG directories with `xdg-user-dir PICTURES` and `xdg-user-dir VIDEOS`. Screenshots are written to the first and recordings to the second.
+
+## Usage
+
+### Top bar
+
+- The **left logo pill** opens fuzzel; **workspace pills** focus their workspace; the **window title pill** opens a window switcher.
+- The **center media pill** shows the active MPRIS player. Left click toggles playback, right click opens/focuses kew.
+- **Connectivity icons**: click Wi-Fi or Bluetooth to open their popup, right click to toggle the radio. The power icon opens power profiles; the bell toggles Do Not Disturb.
+- **System pill** (CPU/RAM) opens a system summary; the **battery pill** opens power profiles.
+- **Volume pill**: click for sound output settings, right click to mute, scroll to change volume.
+- **Clock pill** opens the calendar.
+
+### Quick settings popups
+
+Wi-Fi networks can be selected from the popup; secured networks without saved credentials show a password prompt. The Bluetooth popup pairs, connects and disconnects devices. The sound popup switches output devices, changes volume and toggles output/microphone mute. The calendar and power profile pickers work without any external helper window.
+
+### Sidebar (`Super + N`)
+
+The sidebar contains quick toggles (Wi-Fi, Bluetooth, flashlight, power saver), a media card for the active player, volume and brightness sliders, a Do Not Disturb switch and the notification centre. Click a notification to dismiss it; the bell action clears all notifications.
+
+### Music player (`kew`)
+
+`Super + K` opens or hides kew on its floating window. It launches through `~/.local/bin/qs-kew`, which plays `~/Musik/Claudio Constantini/Kuura/01 - Kuura.mp3` or `~/Music/Claudio Constantini/Kuura/01 - Kuura.mp3` when present and otherwise opens kew normally. Set `KEW_TRACK=/path/to/file` to choose another startup track.
+
+The Kuura layout lives in `~/.config/kew/layouts/current.layout` with the alternate variant in `alt.layout`; the colour theme is `~/.config/kew/themes/kuura.theme`. `Super + M` toggles the `special:music` workspace directly. kew publishes MPRIS metadata, which feeds the bar pill and the sidebar media card.
+
+### Screenshots and screen recording
+
+Screenshots go directly to `xdg-user-dir PICTURES` (no separate subfolder):
+
+- `Print` captures the full screen.
+- `Super + Shift + S` captures the screen and opens it in swappy for annotation.
+- `Super + Shift + Alt + S` captures a selected region.
+
+Recordings go to `xdg-user-dir VIDEOS`:
+
+- `Ctrl + Alt + R` records the focused monitor.
+- `Super + Alt + R` records the focused monitor with desktop audio.
+- `Super + Shift + Alt + R` records a selected region.
+
+Press the same recording shortcut again (or run `~/.local/bin/qs-record` with any argument) to stop. The active process and output file are tracked in `$XDG_RUNTIME_DIR/qs-record.state`, so no process-name matching is used.
+
+### Lock screen
+
+`Super + L` locks the session through Quickshell's PAM context. `Super + Alt + L` restarts the shell and locks again if the shell was stopped. Check that PAM authentication works on your system before relying on it.
+
+### Other helpers
+
+- `Super + Space` opens fuzzel; `Ctrl + Alt + Delete` opens the session menu (lock, suspend, restart, power off, log out).
+- `Super + V` opens clipboard history, `Super + Alt + V` deletes an entry, `Ctrl + Shift + Alt + V` pastes the latest entry, and `Super + Period` opens an emoji picker.
+- `Super + Shift + C` picks a colour with `hyprpicker` and copies it.
+- `Super + R` toggles the `special:todo` workspace, `Super + D` communication apps, `Super + S` the default special workspace, and `Ctrl + Shift + Escape` opens btop on `special:sysmon`.
+
+Quickshell IPC is available for scripting:
+
+```bash
+QS="qs -p $HOME/.config/quickshell/ref"
+$QS ipc call bar popup sound
+$QS ipc call sidebar toggle
+$QS ipc call media toggle
+$QS ipc call session lock
+```
+
+## Keyboard shortcuts
+
+### Shell, capture and media
+
+| Shortcut | Action |
+| --- | --- |
+| `Super + Space` | Open launcher (fuzzel) |
+| `Super + N` / `Super + Shift + N` | Toggle sidebar / Do Not Disturb |
+| `Ctrl + Alt + C` | Clear notifications |
+| `Super + K` | Toggle or focus kew music player |
+| `Ctrl + Alt + Delete` | Session menu |
+| `Super + L` / `Super + Alt + L` | Lock screen / restart shell and lock |
+| `Super + Shift + L` | Suspend then hibernate |
+| `Ctrl + Super + Alt + R` / `Ctrl + Super + Shift + R` | Restart / stop Quickshell |
+| `Super + Alt + F12` | Send a test notification |
+| `Print` | Screenshot full screen |
+| `Super + Shift + S` | Screenshot and edit in swappy |
+| `Super + Shift + Alt + S` | Screenshot region |
+| `Ctrl + Alt + R` | Record focused monitor |
+| `Super + Alt + R` | Record focused monitor with audio |
+| `Super + Shift + Alt + R` | Record region |
+| `Super + Shift + C` | Colour picker (`hyprpicker`) |
+| `Ctrl + Super + Space` | Play/pause media |
+| `Ctrl + Super + Equal` / `Ctrl + Super + Minus` | Next / previous track |
+| `Ctrl + Super + Backspace` | Stop playback |
+| `Super + Shift + M` | Mute audio output |
+| `XF86AudioPlay`, `XF86AudioPause`, `XF86AudioNext`, `XF86AudioPrev`, `XF86AudioStop` | Media keys |
+| `XF86AudioMute`, `XF86AudioMicMute`, `XF86AudioRaiseVolume`, `XF86AudioLowerVolume` | Volume keys |
+| `XF86MonBrightnessUp`, `XF86MonBrightnessDown` | Brightness keys |
+| `Super + V` / `Super + Alt + V` / `Ctrl + Shift + Alt + V` | Clipboard history / delete entry / paste latest |
+| `Super + Period` | Emoji picker |
+
+### Workspaces and windows
+
+| Shortcut | Action |
+| --- | --- |
+| `Super + 1…0` | Focus workspace 1…10 |
+| `Super + Alt + 1…0` | Move window to workspace 1…10 |
+| `Super + Shift + 1…0` | Move window silently to workspace 1…10 |
+| `Ctrl + Super + 1…0` | Focus workspace group 1…10 |
+| `Ctrl + Super + Alt + 1…0` | Move window to workspace group 1…10 |
+| `Super + Page_Down` / `Page_Up`, `Super + mouse_down` / `mouse_up`, `Ctrl + Super + Right` / `Left` | Next / previous workspace |
+| `Ctrl + Super + mouse_down` / `mouse_up` | Next / previous workspace group |
+| `Super + Alt + Page_Down` / `Page_Up`, `Ctrl + Super + Shift + Right` / `Left` | Move window to next / previous workspace |
+| `Super + S` / `Super + M` / `Super + D` / `Super + R` | Toggle special workspace / music / communication / todo |
+| `Ctrl + Shift + Escape` | Toggle system monitor workspace |
+| `Super + Alt + S`, `Ctrl + Super + Shift + Up` | Move window to special workspace |
+| `Ctrl + Super + Shift + Down` | Move window from special workspace |
+| `Super + Arrows` | Focus window in direction |
+| `Super + Shift + Arrows` | Move window in direction |
+| `Alt + Tab` / `Shift + Alt + Tab` | Cycle windows forward / backward |
+| `Ctrl + Alt + Tab` / `Ctrl + Shift + Alt + Tab` | Cycle window groups |
+| `Super + Comma` / `Super + Shift + Comma` / `Super + U` | Toggle group / lock group / ungroup window |
+| `Super + Z` (or `Super + left drag`) | Move window |
+| `Super + X` (or `Super + right drag`) | Resize window |
+| `Super + Minus` / `Super + Equal` | Decrease / increase window width |
+| `Super + Shift + Minus` / `Super + Shift + Equal` | Decrease / increase window height |
+| `Super + Alt + Left` / `Right` / `Up` / `Down` | Resize window with arrow keys |
+| `Ctrl + Super + Backslash` | Center window |
+| `Ctrl + Super + Alt + Backslash` | Normalize window (55% x 70%, centered) |
+| `Super + Alt + Backslash` | Picture-in-picture |
+| `Super + P` | Pin window |
+| `Super + F` / `Super + Alt + F` | Fullscreen / bordered maximized |
+| `Super + Alt + Space` | Toggle floating |
+| `Super + Q` | Close window |
+
+### Applications
+
+| Shortcut | Action |
+| --- | --- |
+| `Super + T` | Terminal (`foot`) |
+| `Super + W` | Browser (`firefox`) |
+| `Super + C` | Editor (`codium`) |
+| `Super + E` | File manager (`thunar`) |
+| `Ctrl + Alt + V` | Open sound quick settings |
+
+All bindings and application choices are defined in `~/.config/hypr/variables.lua` and `~/.config/hypr/hyprland/keybinds.lua`.
+
+## Configuration
+
+| Path | Purpose |
+| --- | --- |
+| `~/.config/hypr/variables.lua` | Gaps, blur, shadows, bindings, default apps, cursor settings |
+| `~/.config/hypr/user-vars.lua` | Optional table of overrides merged over `variables.lua` |
+| `~/.config/hypr/user-config.lua` | Optional Lua file loaded last for raw Hyprland overrides |
+| `~/.config/hypr/scheme/current.lua` | Active palette used by Hyprland borders and groups (`default.lua` is the fallback seed) |
+| `~/.config/quickshell/ref/Theme.qml` | Colours, fonts and dimensions for the shell UI |
+| `~/.config/quickshell/ref/Bar.qml` | Top bar and quick settings popups |
+| `~/.config/quickshell/ref/Sidebar.qml` | Sidebar, sliders, media card and notification server |
+| `~/.config/quickshell/ref/LockScreen.qml` | Lock screen and PAM input |
+| `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
+| `~/.config/foot/foot.ini`, `kuura.ini` | Default terminal and kew terminal styling |
+| `~/.config/fuzzel/fuzzel.ini` | Launcher appearance |
+| `~/.config/kew/kewrc`, `layouts/`, `themes/` | kew library path, layouts and Kuura theme |
+
+Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper, and update `cover.jpg` / `cover_blur.jpg` for the sidebar's default media artwork.
+
+### Helper scripts
+
+| Script | Purpose |
+| --- | --- |
+| `qs` | Quickshell launcher (local build in `~/.local/opt/quickshell`, else system binary) |
+| `kew` | kew launcher (local build in `~/.local/opt/kew`, else system binary) |
+| `qs-ref-restart`, `qs-ref-stop` | Reload or stop the `ref` Quickshell config |
+| `qs-screenshot` | Screenshot helper: `full`, `edit`, `region` |
+| `qs-record` | Screen recorder toggle: `screen`, `sound`, `region`, `region-sound` |
+| `qs-kew`, `qs-kew-toggle` | Start kew with optional default track; show/hide/focus its window |
+| `qs-sysinfo` | CPU and RAM summary for the bar |
+| `qs-calendar` | Terminal calendar popup |
+| `qs-clipboard`, `qs-clipboard-latest` | Clipboard history picker and quick paste |
+| `qs-emoji` | Emoji picker |
+| `qs-window-menu`, `qs-session-menu`, `qs-power-menu` | Window, session and power profile menus |
+| `qs-ydotoold` | Starts the ydotool daemon socket used for paste shortcuts |
+
+## Repository structure
+
+```text
+MikasaUI/
+├── assets/screenshots/     # Screenshots used in this README
+├── config/
+│   ├── foot/               # Terminal themes
+│   ├── fuzzel/             # Launcher theme
+│   ├── hypr/               # Hyprland Lua configuration
+│   ├── kew/                # kew layout and Kuura theme
+│   └── quickshell/ref/     # Custom Quickshell shell
+├── scripts/                # Helper scripts installed to ~/.local/bin
+├── CREDITS.md              # Upstream projects and asset notes
+├── install.sh              # Installer with backups and dependency checks
+├── LICENSE                 # GPL-3.0
+└── README.md
+```
+
+## Notes and limitations
+
+- The bar, sidebar and lockscreen are written for the first monitor (`Quickshell.screens[0]`).
+- The kew layout is tuned for the floating 800x685 window (about 42% x 63% of a 1920x1080 screen). At other resolutions the window rule scales the window, but the terminal layout may need small adjustments.
+- `qs-kew` picks up the demo track from German or English `Musik`/`Music` paths; otherwise kew opens with its normal library.
+- `qs-ref-restart` relies on `qs -n` to avoid duplicate instances. If Quickshell is not running, the normal Hyprland autostart command starts it on the next login.
+- Default app launchers (`firefox`, `codium`, `thunar`) need to be installed or changed in `variables.lua`.
+
+## Credits
+
+MikasaUI builds on the work of these projects (see [CREDITS.md](CREDITS.md) for details):
+
+- [Hyprland](https://hypr.land) — Wayland compositor and Lua configuration API.
+- [Quickshell](https://quickshell.outfoxxed.me) — QtQuick shell toolkit powering the bar, sidebar, notifications and lock screen.
+- [Caelestia Shell](https://github.com/caelestia-dots/shell) — base Hyprland Lua configuration and the animation timing values used for the quick settings popup transitions (GPL-3.0).
+- [rxi/json.lua](https://github.com/rxi/json.lua) — JSON decoder used by the special workspace toggle helper (MIT).
+- [kew](https://github.com/ravachol/kew) — terminal music player; layout and theme format, with a custom Kuura layout and theme included here.
+- [foot](https://codeberg.org/dnkl/foot), [fuzzel](https://codeberg.org/dnkl/fuzzel), [grim](https://sr.ht/~emersion/grim), [slurp](https://github.com/emersion/slurp), [swappy](https://github.com/jtheoof/swappy), [gpu-screen-recorder](https://git.dec05eba.com/gpu-screen-recorder), [wl-clipboard](https://github.com/bugaevc/wl-clipboard), [cliphist](https://github.com/sentriz/cliphist), [ydotool](https://github.com/ReimuNotMoe/ydotool), [hyprpicker](https://github.com/hyprwm/hyprpicker).
+- Fonts: [Rubik](https://fonts.google.com/specimen/Rubik), [Material Symbols](https://fonts.google.com/icons) Rounded, [JetBrains Mono](https://www.jetbrains.com/lp/mono/) Nerd Font.
+- Demo media: "Kuura" by Claudio Constantini (album art used as demo cover) and the wallpaper artwork, which belongs to its original artist. These assets are included for preview purposes and are not covered by the repository's software license; replace them with your own images if needed.
+
+## License
+
+MikasaUI is released under the [GNU General Public License v3.0](LICENSE), consistent with the Caelestia-derived Hyprland configuration.
