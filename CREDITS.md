@@ -62,6 +62,7 @@ MikasaUI is a personal desktop setup assembled from custom configuration plus wo
 The following files are included so screenshots and the default shell look complete. They remain the property of their respective creators and are not licensed under MikasaUI's GPL-3.0 license:
 
 - `config/quickshell/ref/assets/wallpaper.png` — anime-style wallpaper; original artist/source unknown.
+- `config/quickshell/ref/assets/wallpapers/kuura-*.jpg` — 3840×2160 Kuura-themed color and atmosphere variants upscaled from the bundled wallpaper artwork; the original source note above applies.
 - `config/quickshell/ref/assets/cover.jpg` and `cover_blur.jpg` — album artwork for "Kuura" by Claudio Constantini, used as the fallback cover when a player does not provide artwork. The bar pill and sidebar otherwise use the active player's MPRIS artwork.
 - The music itself is not included. `scripts/qs-kew` only looks for a track already present in your own music library.
 

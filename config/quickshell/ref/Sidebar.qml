@@ -726,6 +726,7 @@ PanelWindow {
                     id: shotMouse
 
                     anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => root.queueCaptureAction(mouse.button === Qt.RightButton ? "shot-region" : "shot-full")

@@ -306,13 +306,13 @@ All bindings and application choices are defined in `~/.config/hypr/variables.lu
 | `~/.config/quickshell/ref/RecordingOverlay.qml` | Floating recording pill with elapsed time, pause/resume and stop buttons |
 | `~/.config/quickshell/ref/LockScreen.qml` | Lock screen session lock and PAM authentication |
 | `~/.config/quickshell/ref/LockSurface.qml` | Lock screen layout, blurred wallpaper, clock and password card |
-| `~/.config/quickshell/ref/assets/` | Wallpaper and demo cover art |
+| `~/.config/quickshell/ref/assets/` | Default wallpaper, bundled Kuura 4K wallpaper collection and demo cover art |
 | `~/.config/foot/foot.ini`, `kuura.ini` | Default terminal and kew terminal styling |
 | `~/.config/fish/functions/fish_greeting.fish` | Terminal startup banner (fish greeting) |
 | `~/.config/fuzzel/fuzzel.ini` | Launcher appearance |
 | `~/.config/kew/kewrc`, `layouts/`, `themes/` | kew library path, layouts and Kuura theme |
 
-Replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own wallpaper, and update `cover.jpg` / `cover_blur.jpg` for the sidebar's fallback artwork when a player has no cover. Lyric lookups are cached in `~/.cache/mikasa-ui/lyrics/`; delete that folder to force fresh requests.
+Choose a bundled Kuura wallpaper from **Settings → Personalization → Choose wallpaper → Kuura 4K**, or replace `~/.config/quickshell/ref/assets/wallpaper.png` with your own default wallpaper. Update `cover.jpg` / `cover_blur.jpg` for the sidebar's fallback artwork when a player has no cover. Lyric lookups are cached in `~/.cache/mikasa-ui/lyrics/`; delete that folder to force fresh requests.
 
 ### Helper scripts
 

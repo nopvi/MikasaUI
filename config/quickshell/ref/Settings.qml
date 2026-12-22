@@ -56,11 +56,13 @@ PanelWindow {
         const path = ShellState.defaultWallpaperPath;
         return path.substring(0, path.lastIndexOf("/"));
     }
+    readonly property string kuuraWallpaperDir: root.defaultWallpaperDir + "/wallpapers"
     readonly property var wallpaperLocations: [
         { label: "Pictures", url: "file://" + root.picturesDir },
         { label: "Wallpapers", url: "file://" + ShellState.homeDir + "/Pictures/wallpapers" },
         { label: "Home", url: "file://" + ShellState.homeDir },
-        { label: "MikasaUI", url: root.defaultWallpaperDir }
+        { label: "MikasaUI", url: root.defaultWallpaperDir },
+        { label: "Kuura 4K", url: root.kuuraWallpaperDir }
     ]
 
     function pageTitle(key: string): string {
@@ -134,7 +136,7 @@ PanelWindow {
     }
 
     function openWallpaperPicker(): void {
-        root.wallpaperFolder = "file://" + root.picturesDir;
+        root.wallpaperFolder = root.kuuraWallpaperDir;
         root.wallpaperPickerOpen = true;
     }
 
