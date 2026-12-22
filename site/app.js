@@ -371,3 +371,48 @@ lightbox?.addEventListener("close", () => {
 lightbox?.addEventListener("click", (event) => {
   if (event.target === lightbox) closeLightbox();
 });
+
+// Progressive enhancement: cards remain visible without JS or observer support.
+const motionCards = document.querySelectorAll(
+  ".preview-window, .floating-pill, .intro-strip, .feature-spotlight, .feature-card, .gallery-card, .install-panel, .install-detail, .requirements, .closing-card"
+);
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let cardObserver;
+
+function revealCard(card) {
+  card.classList.add("is-revealed");
+  cardObserver?.unobserve(card);
+}
+
+function configureCardMotion() {
+  cardObserver?.disconnect();
+  document.documentElement.classList.remove("motion-enabled");
+  if (motionPreference.matches || !("IntersectionObserver" in window)) return;
+
+  try {
+    cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) revealCard(entry.target);
+      });
+    }, { threshold: .08 });
+    motionCards.forEach((card) => {
+      card.classList.add("motion-card");
+      if (!card.classList.contains("is-revealed")) cardObserver.observe(card);
+    });
+    document.documentElement.classList.add("motion-enabled");
+  } catch {
+    cardObserver?.disconnect();
+    document.documentElement.classList.remove("motion-enabled");
+  }
+}
+
+motionCards.forEach((card) => {
+  card.addEventListener("transitionend", (event) => {
+    if (event.target === card && event.propertyName === "opacity" && card.classList.contains("is-revealed")) {
+      card.style.setProperty("--motion-delay", "0ms");
+    }
+  });
+  card.addEventListener("focusin", () => revealCard(card));
+});
+motionPreference.addEventListener("change", configureCardMotion);
+configureCardMotion();
