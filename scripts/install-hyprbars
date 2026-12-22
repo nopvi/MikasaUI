@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly HYPRBARS_COMMIT="2e03a09a92ba8b0adcd2840a69d84ffc2174b886"
+readonly HYPRBARS_REPOSITORY="https://github.com/hyprwm/hyprland-plugins.git"
+readonly DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+readonly PLUGIN_DIR="$DATA_HOME/mikasa-ui/plugins"
+readonly PLUGIN_PATH="$PLUGIN_DIR/hyprbars.so"
+
+for command in git make g++ pkg-config install; do
+    if ! command -v "$command" >/dev/null 2>&1; then
+        printf 'install-hyprbars: required command not found: %s\n' "$command" >&2
+        exit 1
+    fi
+done
+
+if ! pkg-config --exists hyprland; then
+    printf 'install-hyprbars: Hyprland development files are unavailable via pkg-config.\n' >&2
+    exit 1
+fi
+
+hyprland_version="$(pkg-config --modversion hyprland)"
+if [ "$hyprland_version" != "0.57.2" ]; then
+    printf 'install-hyprbars: this pinned build targets Hyprland 0.57.2; found %s.\n' \
+        "$hyprland_version" >&2
+    exit 1
+fi
+
+build_dir="$(mktemp -d "${TMPDIR:-/tmp}/mikasa-hyprbars.XXXXXX")"
+temporary_plugin=""
+cleanup() {
+    rm -rf -- "$build_dir"
+    if [ -n "$temporary_plugin" ]; then
+        rm -f -- "$temporary_plugin"
+    fi
+}
+trap cleanup EXIT
+
+git clone --quiet --filter=blob:none --no-checkout "$HYPRBARS_REPOSITORY" "$build_dir/source"
+git -C "$build_dir/source" fetch --quiet --depth 1 origin "$HYPRBARS_COMMIT"
+git -C "$build_dir/source" checkout --quiet --detach "$HYPRBARS_COMMIT"
+make -C "$build_dir/source/hyprbars" -j2
+
+mkdir -p "$PLUGIN_DIR"
+temporary_plugin="$PLUGIN_PATH.tmp.$$"
+install -m 755 "$build_dir/source/hyprbars/hyprbars.so" "$temporary_plugin"
+mv -f -- "$temporary_plugin" "$PLUGIN_PATH"
+temporary_plugin=""
+
+printf 'Installed Hyprbars %s for Hyprland %s at %s\n' \
+    "$HYPRBARS_COMMIT" "$hyprland_version" "$PLUGIN_PATH"

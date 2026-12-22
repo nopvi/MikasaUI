@@ -23,6 +23,8 @@ The repository packages the setup as it runs day to day: install it with `instal
 - **Custom Quickshell shell** (`ref`): top bar, media pill, quick settings popups, right sidebar, notification center and lock screen.
 - **Terminal startup banner**: fish greets you with a MikasaUI ASCII banner and a compact `fastfetch` summary when `fastfetch` is installed.
 - **Top bar**: workspace pills, active window title (click to switch windows), dynamic MPRIS media pill with cover art and synced lyrics, Wi-Fi/Bluetooth/DND indicators, CPU/RAM, battery, volume and clock.
+- **Application window controls**: per-window Hyprbars titlebars with minimize and maximize/restore buttons. Minimized windows remain running and can be restored from the window switcher.
+- **Background apps**: the top-bar apps icon lists applications registered in the system tray, with **Open** and **Kill** actions for each.
 - **Dynamic media pill**: the center pill shows the active MPRIS player's album cover, a play/pause badge and the current lyric line synced to playback. Spotify, kew and other MPRIS players are supported. Lyrics come from a local `.lrc` sidecar next to the track first, then from LRCLIB (cached under `~/.cache/mikasa-ui/lyrics`); instrumentals, unknown tracks and offline sessions fall back to title and artist. While a track plays, the bar periodically checks the player's real MPRIS `Position` so lyrics stay aligned even when Spotify reports a stale position on track changes.
 - **Session menu**: the profile icon at the far right of the bar opens Log out, Restart and Shut down actions.
 - **Built-in Settings**: full-screen network, Bluetooth, personalization, sound, power, shell and About pages, with saved Wi-Fi and device controls, live wallpaper preview, persistent accent colour and MikasaUI version details.
@@ -68,11 +70,13 @@ The repository packages the setup as it runs day to day: install it with `instal
 Tested on Arch Linux / CachyOS with Hyprland `0.57.2` (Lua config provider), Quickshell `0.3.2`, kew `4.4.5`, Qt 6 and a 1920x1080 display.
 
 The Hyprland configuration uses `hyprland.lua`, so a Hyprland build with the Lua config provider is required.
+Per-window controls use Hyprbars built against Hyprland `0.57.2`; install it with `~/.local/bin/install-hyprbars` after the MikasaUI installer. The build requires Git, Make, a C++ compiler, `pkg-config`, and matching Hyprland development files.
 
 ### Packages (Arch Linux / CachyOS)
 
 ```bash
 sudo pacman -S --needed \
+  base-devel git pkgconf \
   hyprland quickshell foot fuzzel kew \
   grim slurp swappy gpu-screen-recorder hyprpicker \
   wl-clipboard cliphist ydotool libnotify \
@@ -102,7 +106,7 @@ The installer:
 
 - checks for required commands and warns about missing optional tools and fonts;
 - copies `config/hypr` to `~/.config/hypr`, `config/quickshell/ref` to `~/.config/quickshell/ref`, `config/foot`, `config/fuzzel`, the fish greeting to `~/.config/fish/functions/fish_greeting.fish` and the kew layout/theme files to `~/.config/kew`;
-- installs the helper scripts into `~/.local/bin`;
+- installs the helper scripts into `~/.local/bin`; run `~/.local/bin/install-hyprbars` to build and install the pinned plugin (requires the matching Hyprland development files and a C++ toolchain);
 - backs up every path it replaces to `~/.local/state/mikasa-ui/backup-<timestamp>/`;
 - keeps your existing `~/.config/hypr/user-vars.lua` and `user-config.lua` overrides.
 
@@ -142,6 +146,9 @@ Build the static Pages artifact locally with:
 ### Top bar
 
 - The **left logo pill** opens fuzzel; **workspace pills** focus their workspace; the **window title pill** opens a window switcher.
+- Every application window has a **– / square titlebar control** to minimize or maximize/restore that window. Maximizing keeps the Quickshell bar visible; click the square again to restore the previous size.
+- The **apps icon** on the right of the top bar lists background apps that expose a system-tray item; use **Open** to activate one or **Kill** to stop its tray-owning process.
+- **Super + H** minimizes the active window; **Super + Shift + H** opens the minimized-window picker. Click the top-bar title to list all windows, including those marked **Minimized**. Selecting one restores it to its original workspace. Minimized windows are parked on `special:qs-minimized`; their original workspace is saved per Hyprland session under `$XDG_RUNTIME_DIR/mikasa-ui/`, so restarting the shell does not lose them.
 - The **center media pill** shows the active MPRIS player's cover art and either the current synced lyric line (with track and artist below) or the track title and artist. Left click toggles playback, right click opens/focuses kew. Use `qs -p ~/.config/quickshell/ref ipc call bar refreshLyrics` to retry a lyric lookup.
 - The **profile icon** at the far right opens the session menu with Log out, Restart and Shut down.
 - **Connectivity icons**: click Wi-Fi or Bluetooth to open their popup, right click to toggle the radio. The power icon opens power profiles; the bell toggles Do Not Disturb.
@@ -289,6 +296,7 @@ $QS ipc call session lock
 | `Super + Alt + Backslash` | Picture-in-picture |
 | `Super + P` | Pin window |
 | `Super + F` / `Super + Alt + F` | Fullscreen / bordered maximized |
+| `Super + H` / `Super + Shift + H` | Minimize window / open minimized-window picker |
 | `Super + Alt + Space` | Toggle floating |
 | `Super + Q` | Close window |
 
@@ -345,6 +353,9 @@ Choose a bundled Kuura wallpaper from **Settings → Personalization → Choose 
 | `qs-clipboard`, `qs-clipboard-latest` | Clipboard history picker and quick paste |
 | `qs-emoji` | Emoji picker |
 | `qs-window-menu`, `qs-session-menu`, `qs-power-menu` | Window, session and power profile menus |
+| `qs-window-action` | Per-window minimize, maximize/restore and minimized-window state handling |
+| `qs-tray-app` | Safely terminate a background app registered in the system tray |
+| `install-hyprbars` | Build and install the Hyprbars revision pinned for Hyprland 0.57.2 |
 | `qs-ydotoold` | Starts the ydotool daemon socket used for paste shortcuts |
 
 ## Repository structure
@@ -378,12 +389,13 @@ MikasaUI/
 - Quickshell only re-reads the MPRIS `Position` on track, playback-state and seek events, and Spotify can report a position that still belongs to the previous track at those moments. To keep lyrics in sync, the bar polls the active player's `Position` with `busctl` once a second while playing and corrects the lyric clock; `busctl` ships with systemd on Arch Linux.
 - `qs-ref-restart` relies on `qs -n` to avoid duplicate instances. If Quickshell is not running, the normal Hyprland autostart command starts it on the next login.
 - Default app launchers (`firefox`, `codium`, `thunar`) need to be installed or changed in `variables.lua`.
+- Hyprbars is built against Hyprland `0.57.2`; rebuild it after updating Hyprland. `install-hyprbars` refuses other versions so a stale or ABI-incompatible plugin is not installed.
 
 ## Credits
 
 MikasaUI builds on the work of these projects (see [CREDITS.md](CREDITS.md) for details):
 
-- [Hyprland](https://hypr.land) — Wayland compositor and Lua configuration API.
+- [Hyprland](https://hypr.land) — Wayland compositor and Lua configuration API; [Hyprbars](https://github.com/hyprwm/hyprland-plugins/tree/main/hyprbars) provides the per-window titlebar decorations (BSD-3-Clause).
 - [Quickshell](https://quickshell.outfoxxed.me) — QtQuick shell toolkit powering the bar, sidebar, notifications and lock screen.
 - [Caelestia Shell](https://github.com/caelestia-dots/shell) — base Hyprland Lua configuration and inspiration for the edge-aware panel motion and animation timing (GPL-3.0).
 - [rxi/json.lua](https://github.com/rxi/json.lua) — JSON decoder used by the special workspace toggle helper (MIT).

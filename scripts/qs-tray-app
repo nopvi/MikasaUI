@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Manage applications registered with the desktop system tray."""
+
+import argparse
+import os
+from pathlib import Path
+import shlex
+import signal
+import subprocess
+import sys
+
+WATCHER = "org.kde.StatusNotifierWatcher"
+WATCHER_PATH = "/StatusNotifierWatcher"
+WATCHER_INTERFACE = "org.kde.StatusNotifierWatcher"
+ITEM_INTERFACE = "org.kde.StatusNotifierItem"
+DBUS_SERVICE = "org.freedesktop.DBus"
+DBUS_PATH = "/org/freedesktop/DBus"
+DBUS_INTERFACE = "org.freedesktop.DBus"
+
+
+def busctl(*arguments):
+    result = subprocess.run(
+        ["busctl", "--user", "--no-pager", *arguments],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    return result.stdout.strip()
+
+
+def string_value(output):
+    parts = shlex.split(output)
+    if len(parts) != 2 or parts[0] != "s":
+        raise ValueError("Unexpected D-Bus string response")
+    return parts[1]
+
+
+def registered_items():
+    output = busctl(
+        "get-property",
+        WATCHER,
+        WATCHER_PATH,
+        WATCHER_INTERFACE,
+        "RegisteredStatusNotifierItems",
+    )
+    parts = shlex.split(output)
+    if len(parts) < 2 or parts[0] != "as":
+        raise ValueError("Unexpected system tray item list")
+    count = int(parts[1])
+    items = parts[2:]
+    if len(items) != count:
+        raise ValueError("Incomplete system tray item list")
+    return items
+
+
+def item_properties(service, path):
+    item_id = string_value(
+        busctl("get-property", service, path, ITEM_INTERFACE, "Id")
+    )
+    try:
+        title = string_value(
+            busctl("get-property", service, path, ITEM_INTERFACE, "Title")
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        title = ""
+    return item_id, title
+
+
+def service_pid(service):
+    owner_output = busctl(
+        "call",
+        DBUS_SERVICE,
+        DBUS_PATH,
+        DBUS_INTERFACE,
+        "GetNameOwner",
+        "s",
+        service,
+    )
+    owner = string_value(owner_output)
+    pid_output = busctl(
+        "call",
+        DBUS_SERVICE,
+        DBUS_PATH,
+        DBUS_INTERFACE,
+        "GetConnectionUnixProcessID",
+        "s",
+        owner,
+    )
+    parts = shlex.split(pid_output)
+    if len(parts) != 2 or parts[0] != "u":
+        raise ValueError("Unexpected D-Bus process ID response")
+    return int(parts[1]), owner
+
+
+def send_terminate(pid, owner):
+    if pid <= 1:
+        raise ValueError("Refusing to terminate an invalid process")
+
+    # pidfds avoid signalling a different process if the original one exits and
+    # its PID is reused between resolving the D-Bus owner and sending SIGTERM.
+    if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"):
+        try:
+            descriptor = os.pidfd_open(pid)
+        except ProcessLookupError:
+            return False
+        try:
+            owner_pid_output = busctl(
+                "call",
+                DBUS_SERVICE,
+                DBUS_PATH,
+                DBUS_INTERFACE,
+                "GetConnectionUnixProcessID",
+                "s",
+                owner,
+            )
+            owner_pid_parts = shlex.split(owner_pid_output)
+            if len(owner_pid_parts) != 2 or owner_pid_parts[0] != "u":
+                raise ValueError("Unexpected D-Bus process ID response")
+            if int(owner_pid_parts[1]) != pid:
+                return False
+            try:
+                process_uid = Path(f"/proc/{pid}").stat().st_uid
+            except FileNotFoundError:
+                return False
+            if process_uid != os.getuid():
+                raise PermissionError("Refusing to terminate an application owned by another user")
+            signal.pidfd_send_signal(descriptor, signal.SIGTERM)
+        finally:
+            os.close(descriptor)
+    else:
+        owner_pid_output = busctl(
+            "call",
+            DBUS_SERVICE,
+            DBUS_PATH,
+            DBUS_INTERFACE,
+            "GetConnectionUnixProcessID",
+            "s",
+            owner,
+        )
+        owner_pid_parts = shlex.split(owner_pid_output)
+        if len(owner_pid_parts) != 2 or owner_pid_parts[0] != "u":
+            raise ValueError("Unexpected D-Bus process ID response")
+        if int(owner_pid_parts[1]) != pid:
+            return False
+        try:
+            process_uid = Path(f"/proc/{pid}").stat().st_uid
+        except FileNotFoundError:
+            return False
+        if process_uid != os.getuid():
+            raise PermissionError("Refusing to terminate an application owned by another user")
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return False
+    return True
+
+
+def kill(item_id, item_title=""):
+    targets = set()
+    for registered in registered_items():
+        service, separator, object_path = registered.partition("/")
+        if not separator or not service or not object_path:
+            continue
+        path = "/" + object_path.lstrip("/")
+        try:
+            candidate_id, candidate_title = item_properties(service, path)
+            if candidate_id != item_id or (item_title and candidate_title and candidate_title != item_title):
+                continue
+            pid, owner = service_pid(service)
+            targets.add((pid, owner))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            # Items can unregister while their menu is open; ignore stale entries.
+            continue
+
+    if not targets:
+        raise RuntimeError("That background app is no longer running")
+    if not any(send_terminate(pid, owner) for pid, owner in sorted(targets)):
+        raise RuntimeError("That background app has already exited")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("kill",))
+    parser.add_argument("item_id", help="system-tray application ID")
+    parser.add_argument("item_title", nargs="?", default="", help="application title")
+    args = parser.parse_args()
+    try:
+        if args.action == "kill":
+            kill(args.item_id, args.item_title)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"qs-tray-app: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

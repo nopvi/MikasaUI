@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.SystemTray
 
 PanelWindow {
     id: bar
@@ -200,6 +201,20 @@ PanelWindow {
             Quickshell.execDetached(["systemctl", "reboot"]);
         else if (action === "shutdown")
             Quickshell.execDetached(["systemctl", "poweroff"]);
+    }
+
+    function runTrayAppAction(action: string, item: var): void {
+        if (action === "open") {
+            item.activate();
+            bar.closePopup();
+            return;
+        }
+        Quickshell.execDetached([
+            Quickshell.env("HOME") + "/.local/bin/qs-tray-app",
+            "kill",
+            item.id,
+            item.title || ""
+        ]);
     }
 
     function parseLrc(raw): var {
@@ -811,6 +826,29 @@ PanelWindow {
         }
 
         Pill {
+            id: backgroundAppsPill
+            bg: bar.theme.barPill
+            hPadding: 11
+            spacing: 5
+            interactive: true
+            onClicked: bar.togglePopup("apps", backgroundAppsPill)
+
+            Icon {
+                name: "apps"
+                iconSize: 17
+                color: bar.theme.text
+            }
+            Text {
+                visible: SystemTray.items.values.length > 0
+                text: String(SystemTray.items.values.length)
+                color: bar.theme.text
+                font.family: bar.theme.fontFamily
+                font.pixelSize: 11
+                font.weight: 600
+            }
+        }
+
+        Pill {
             id: systemPill
             bg: bar.theme.barPill
             hPadding: 12
@@ -923,7 +961,8 @@ PanelWindow {
               : bar.popupKind === "bluetooth" ? 450
               : bar.popupKind === "sound" ? 460
               : bar.popupKind === "power" ? 280
-              : bar.popupKind === "session" ? 240 : 220
+              : bar.popupKind === "session" ? 240
+              : bar.popupKind === "apps" ? Math.min(520, 170 + SystemTray.items.values.length * 62) : 220
         visible: bar.popupKind !== ""
         grabFocus: true
         color: "transparent"
@@ -970,6 +1009,7 @@ PanelWindow {
                             : bar.popupKind === "calendar" ? "Calendar"
                             : bar.popupKind === "power" ? "Battery & power"
                             : bar.popupKind === "session" ? "Session"
+                            : bar.popupKind === "apps" ? "Background apps"
                             : "System"
                         color: bar.theme.text
                         font.family: bar.theme.fontFamily
@@ -1541,6 +1581,128 @@ PanelWindow {
                     }
                 }
 
+                // Running status-notifier apps, with actions for opening or terminating them.
+                Column {
+                    visible: bar.popupKind === "apps"
+                    width: parent.width
+                    spacing: 8
+
+                    Text {
+                        visible: SystemTray.items.values.length === 0
+                        width: parent.width
+                        text: "No background apps are registered."
+                        color: bar.theme.textMuted
+                        font.family: bar.theme.fontFamily
+                        font.pixelSize: 12
+                        horizontalAlignment: Text.AlignHCenter
+                        topPadding: 18
+                        bottomPadding: 18
+                    }
+
+                    ListView {
+                        width: parent.width
+                        height: SystemTray.items.values.length === 0 ? 0 : Math.min(350, SystemTray.items.values.length * 58)
+                        spacing: 6
+                        clip: true
+                        model: SystemTray.items
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: ListView.view.width
+                            height: 52
+                            radius: 10
+                            color: "#1b314a"
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 8
+                                spacing: 8
+
+                                Item {
+                                    width: 25
+                                    height: 25
+                                    anchors.verticalCenter: parent.verticalCenter
+
+                                    Image {
+                                        id: trayAppIcon
+                                        anchors.fill: parent
+                                        sourceSize.width: 32
+                                        sourceSize.height: 32
+                                        source: modelData.icon || ""
+                                        fillMode: Image.PreserveAspectFit
+                                        visible: status === Image.Ready
+                                    }
+
+                                    Icon {
+                                        anchors.fill: parent
+                                        visible: trayAppIcon.status !== Image.Ready
+                                        name: "apps"
+                                        iconSize: 20
+                                        color: bar.theme.textDim
+                                    }
+                                }
+
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(58, parent.width - 168)
+                                    spacing: 2
+
+                                    Text {
+                                        width: parent.width
+                                        text: modelData.title || modelData.id || "Background app"
+                                        color: bar.theme.text
+                                        font.family: bar.theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: 500
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: modelData.status === Status.NeedsAttention ? "Needs attention" : "Running in background"
+                                        color: bar.theme.textMuted
+                                        font.family: bar.theme.fontFamily
+                                        font.pixelSize: 9
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 54
+                                    height: 30
+                                    radius: 8
+                                    color: openTrayAppArea.containsMouse ? "#355477" : "#294361"
+                                    Text { anchors.centerIn: parent; text: "Open"; color: bar.theme.text; font.family: bar.theme.fontFamily; font.pixelSize: 10; font.weight: 500 }
+                                    MouseArea {
+                                        id: openTrayAppArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: bar.runTrayAppAction("open", modelData)
+                                    }
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 54
+                                    height: 30
+                                    radius: 8
+                                    color: killTrayAppArea.containsMouse ? "#814453" : "#573344"
+                                    Text { anchors.centerIn: parent; text: "Kill"; color: bar.theme.text; font.family: bar.theme.fontFamily; font.pixelSize: 10; font.weight: 500 }
+                                    MouseArea {
+                                        id: killTrayAppArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: bar.runTrayAppAction("kill", modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Small system summary, no external monitor window
                 Column {
                     visible: bar.popupKind === "system"
@@ -1575,6 +1737,7 @@ PanelWindow {
                 wifiNetworks: bar.wifiDevice ? bar.wifiDevice.networks.values.length : 0,
                 bluetoothDevices: bar.bluetoothAdapter ? bar.bluetoothAdapter.devices.values.length : 0,
                 audioOutputs: bar.audioOutputs.length,
+                backgroundApps: SystemTray.items.values.length,
                 powerProfile: bar.powerProfile,
                 album: ShellState.trackAlbum,
                 artUrl: ShellState.trackArtUrl,

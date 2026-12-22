@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Minimize, maximize and restore Hyprland windows."""
+
+import argparse
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+MINIMIZED_WORKSPACE = "special:qs-minimized"
+
+
+def query(name):
+    result = subprocess.run(
+        ["hyprctl", "-j", name], check=True, capture_output=True, text=True, timeout=5
+    )
+    return json.loads(result.stdout)
+
+
+def lua_string(value):
+    # JSON's \uXXXX escapes are not Lua escapes. Preserve UTF-8 workspace names.
+    return '"' + "".join(
+        "\\\\" if char == "\\" else '\\"' if char == '"'
+        else f"\\{ord(char):03d}" if ord(char) < 32 or ord(char) == 127 else char
+        for char in str(value)
+    ) + '"'
+
+
+def dispatch(expression):
+    result = subprocess.run(
+        ["hyprctl", "dispatch", expression], check=True,
+        capture_output=True, text=True, timeout=5
+    )
+    # hyprctl can return exit code zero even when a dispatcher rejects a request.
+    if result.stdout.strip() != "ok":
+        raise RuntimeError(result.stdout.strip() or "Hyprland rejected the window action")
+
+
+def normalized_address(value):
+    value = str(value or "").lower()
+    if not value.startswith("0x"):
+        value = "0x" + value
+    if not re.fullmatch(r"0x[0-9a-f]+", value) or int(value, 16) == 0:
+        raise ValueError("Invalid window address")
+    return value
+
+
+def minimized(client):
+    return client.get("workspace", {}).get("name") == MINIMIZED_WORKSPACE
+
+
+def identity(client):
+    return [client.get("stableId", ""), client.get("pid"), client.get("initialClass", client.get("class", ""))]
+
+
+def state_paths():
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not runtime or not signature:
+        raise RuntimeError("Run this helper inside a Hyprland session")
+    directory = Path(runtime) / "mikasa-ui"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    session = re.sub(r"[^a-zA-Z0-9_.-]", "_", signature)
+    return directory / f"windows-{session}.json", directory / f"windows-{session}.lock"
+
+
+def save_state(path, state):
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("w", encoding="utf-8") as stream:
+        json.dump(state, stream, ensure_ascii=False)
+    temporary.replace(path)
+
+
+@contextmanager
+def session_state():
+    path, lock_path = state_paths()
+    with lock_path.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        clients = query("clients")
+        try:
+            state = json.loads(path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            state = {}
+        if not isinstance(state, dict):
+            state = {}
+        live = {client.get("address"): client for client in clients}
+        # Closed windows and reused addresses must never restore an old record.
+        state = {
+            address: record for address, record in state.items()
+            if isinstance(record, dict) and address in live and minimized(live[address])
+            and record.get("identity") == identity(live[address])
+        }
+        yield state, clients, path
+
+
+def workspace_target(workspace):
+    name = str(workspace.get("name") or "")
+    if name.startswith("special:"):
+        return name
+    if name and not name.isdecimal():
+        return "name:" + name
+    if isinstance(workspace.get("id"), int) and workspace["id"] > 0:
+        return str(workspace["id"])
+    return name or "1"
+
+
+def operate(action, address=None):
+    with session_state() as (state, clients, path):
+        if address is None and action == "restore":
+            parked = [client for client in clients if minimized(client)]
+            if not parked:
+                return
+            address = max(parked, key=lambda client: state.get(client["address"], {}).get("time", 0))["address"]
+        elif address is None:
+            address = query("activewindow").get("address")
+            if not address:
+                return
+        address = normalized_address(address)
+        client = next((item for item in clients if item.get("address") == address), None)
+        if not client or not client.get("mapped", True):
+            return
+        selector = lua_string("address:" + address)
+
+        if action == "maximize":
+            if not minimized(client):
+                dispatch('hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle", window = ' + selector + ' })')
+            return
+
+        if action == "minimize":
+            if minimized(client):
+                return
+            state[address] = {
+                "identity": identity(client), "workspace": client.get("workspace", {}),
+                "pinned": bool(client.get("pinned")), "time": time.time_ns()
+            }
+            # Persist before moving so a shell restart cannot lose the origin.
+            save_state(path, state)
+            try:
+                if client.get("pinned"):
+                    dispatch('hl.dsp.window.pin({ action = "off", window = ' + selector + ' })')
+                dispatch('hl.dsp.window.move({ workspace = ' + lua_string(MINIMIZED_WORKSPACE)
+                         + ', follow = false, window = ' + selector + ' })')
+            except Exception:
+                state.pop(address, None)
+                save_state(path, state)
+                if client.get("pinned"):
+                    dispatch('hl.dsp.window.pin({ action = "on", window = ' + selector + ' })')
+                raise
+            return
+
+        if minimized(client):
+            record = state.get(address, {})
+            workspace = record.get("workspace") or query("activeworkspace")
+            dispatch('hl.dsp.window.move({ workspace = ' + lua_string(workspace_target(workspace))
+                     + ', follow = true, window = ' + selector + ' })')
+            if record.get("pinned"):
+                dispatch('hl.dsp.window.pin({ action = "on", window = ' + selector + ' })')
+        dispatch('hl.dsp.focus({ window = ' + selector + ' })')
+        state.pop(address, None)
+        save_state(path, state)
+
+
+def menu(only_minimized=False):
+    # Never hold the action lock while the user is choosing a window.
+    with session_state() as (state, clients, _):
+        clients = [client for client in clients if client.get("mapped", True)
+                   and (not only_minimized or minimized(client))]
+        clients.sort(key=lambda client: (not minimized(client), client.get("focusHistoryID", 0)))
+        choices = {}
+        for index, client in enumerate(clients, 1):
+            title = client.get("title") or client.get("class") or "Window"
+            title = " ".join("".join(char if char.isprintable() else " " for char in title).split())
+            workspace = client.get("workspace", {}).get("name", "")
+            if minimized(client):
+                origin = state.get(client["address"], {}).get("workspace", {}).get("name", "")
+                workspace = "Minimized" + (" · " + origin if origin else "")
+            label = f"{index:02d} [{workspace}] {title}"
+            choices[label] = client["address"]
+    if not choices:
+        return
+    result = subprocess.run(
+        ["fuzzel", "--dmenu", "--prompt=" + ("Restore: " if only_minimized else "Window: ")],
+        input="\n".join(choices) + "\n", capture_output=True, text=True
+    )
+    if result.returncode == 0:
+        address = choices.get(result.stdout.rstrip("\n"))
+        if address:
+            operate("restore", address)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("minimize", "maximize", "restore", "menu"))
+    parser.add_argument("address", nargs="?", help="window address; defaults to the active window")
+    parser.add_argument("--minimized", action="store_true", help="only show minimized windows in the menu")
+    args = parser.parse_args()
+    try:
+        if args.action == "menu":
+            menu(args.minimized)
+        else:
+            operate(args.action, args.address)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"qs-window-action: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

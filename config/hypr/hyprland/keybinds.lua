@@ -151,6 +151,8 @@ end)
 create_bind(vars.kbPinWindow, hl.dsp.window.pin())
 create_bind(vars.kbWindowFullscreen, hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 create_bind(vars.kbWindowBorderedFullscreen, hl.dsp.window.fullscreen({ mode = "maximized" }))
+create_bind(vars.kbWindowMinimize, hl.dsp.exec_cmd(home .. "/.local/bin/qs-window-action minimize"))
+create_bind(vars.kbWindowRestore, hl.dsp.exec_cmd(home .. "/.local/bin/qs-window-menu --minimized"))
 create_bind(vars.kbToggleWindowFloating, hl.dsp.window.float())
 create_bind(vars.kbCloseWindow, hl.dsp.window.close())
 

@@ -242,15 +242,17 @@ videos="$(xdg-user-dir VIDEOS 2>/dev/null || printf '%s' "$HOME_DIR/Videos")"
 cat <<EOF
 
 Next steps:
-  1. Log out and log back in to Hyprland to start the new configuration.
+  1. Build and install the pinned per-window titlebar plugin:
+       ~/.local/bin/install-hyprbars
+  2. Log out and log back in to Hyprland to start the new configuration.
      To reload in the current session instead:
        hyprctl reload && ~/.local/bin/qs-ref-restart
-  2. Try Super+Space (launcher), Super+N (sidebar), Super+K (kew player),
+  3. Try Super+Space (launcher), Super+N (sidebar), Super+K (kew player),
      Print (screenshot) and Ctrl+Alt+R (screen recording).
-  3. Screenshots are saved to $pictures
+  4. Screenshots are saved to $pictures
      Recordings are saved to $videos
-  4. kew reads its theme from ~/.local/state/kew/kewstaterc if that file
+  5. kew reads its theme from ~/.local/state/kew/kewstaterc if that file
      already exists. If your player does not use the Kuura colours, run
      'kew theme kuura' and pick the TrueColor theme in kew.
-  5. Wallpaper and demo cover art live in ~/.config/quickshell/ref/assets/.
+  6. Wallpaper and demo cover art live in ~/.config/quickshell/ref/assets/.
 EOF

@@ -39,6 +39,16 @@ MikasaUI is a personal desktop setup assembled from custom configuration plus wo
 - Source: <https://github.com/hyprwm/Hyprland>
 - Window manager and Lua configuration provider. `config/quickshell/ref/assets/hyprland.svg` is the Hyprland logo mark.
 
+### Hyprbars (BSD-3-Clause)
+
+- Repository: <https://github.com/hyprwm/hyprland-plugins/tree/main/hyprbars>
+- Window titlebar decorations and buttons. `scripts/install-hyprbars` builds the upstream plugin revision pinned for Hyprland 0.57.2; the plugin is installed separately under `~/.local/share/mikasa-ui/plugins/`.
+
+### Quickshell SystemTray
+
+- Documentation: <https://quickshell.org/docs/v0.3.2/types/Quickshell.Services.SystemTray/>
+- Discovers background applications that register system-tray items and activates them from the MikasaUI app manager.
+
 ### Tools and utilities
 
 - [foot](https://codeberg.org/dnkl/foot) — Wayland terminal

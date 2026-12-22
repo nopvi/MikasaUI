@@ -102,6 +102,8 @@ return {
     kbPinWindow                = "SUPER + P",
     kbWindowFullscreen         = "SUPER + F",
     kbWindowBorderedFullscreen = "SUPER + ALT + F",
+    kbWindowMinimize           = "SUPER + H",
+    kbWindowRestore            = "SUPER + SHIFT + H",
     kbToggleWindowFloating     = "SUPER + ALT + Space",
     kbCloseWindow              = "SUPER + Q",
 
