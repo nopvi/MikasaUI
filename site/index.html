@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <meta name="description" content="MikasaUI adalah setup desktop Hyprland bernuansa Kuura: shell Quickshell, kontrol cepat, settings, lock screen, dan integrasi musik.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MikasaUI — ruang desktop milikmu">
+  <meta property="og:description" content="Desktop Linux bernuansa biru yang dirancang detail, dari panel cepat sampai lock screen.">
+  <meta property="og:image" content="https://nopvi.github.io/MikasaUI/assets/screenshots/hero.png">
+  <title>MikasaUI — ruang desktop milikmu</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar glass">
+    <a class="brand-pill" href="#home" aria-label="MikasaUI, ke beranda">
+      <span class="brand-mark">Λ</span><span class="brand-name">MikasaUI</span><span class="brand-version">0.2</span>
+    </a>
+    <div class="workspace-pills" aria-label="Preview workspace">
+      <span>1</span><span>2</span><span class="selected">3</span><span>4</span><span>5</span><span>6</span>
+    </div>
+    <nav class="desktop-nav" aria-label="Navigasi utama">
+      <a href="#fitur">Fitur</a><a href="#galeri">Galeri</a><a href="#install">Instalasi</a>
+    </nav>
+    <div class="topbar-right">
+      <span class="status-pill status-network" aria-label="Wi-Fi dan Bluetooth aktif"><span class="status-icon">◉</span><span>⌁</span><span>⌘</span></span>
+      <span class="status-pill status-system"><span class="status-led"></span>CPU 12% <i></i> RAM 48%</span>
+      <span class="status-pill status-time" id="clock">12:34</span>
+      <a class="github-pill" href="https://github.com/nopvi/MikasaUI" target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.68-3.75-1.31-3.75-1.31-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.59 1.21 3.22.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.11 2.95.72.78 1.15 1.77 1.15 2.99 0 4.29-2.61 5.23-5.1 5.51.4.35.76 1.02.76 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+    <button class="mobile-menu-button" id="mobileMenuButton" aria-label="Buka navigasi" aria-expanded="false" aria-controls="mobileNav"><span></span><span></span></button>
+    <nav class="mobile-nav glass" id="mobileNav" aria-label="Navigasi mobile" hidden>
+      <a href="#fitur">Fitur</a><a href="#galeri">Galeri</a><a href="#install">Instalasi</a>
+      <a href="https://github.com/nopvi/MikasaUI" target="_blank" rel="noreferrer">Buka GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero page-section" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> HYPRLAND · WAYLAND · QUICKSHELL</div>
+        <h1 id="hero-title">Desktop yang terasa seperti <em>ruang milikmu.</em></h1>
+        <p class="hero-lead">Satu bahasa visual yang menyatukan bar, quick settings, musik, notifikasi, sampai layar kunci. Lembut dilihat, enak dipakai setiap hari.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#install">Mulai instalasi <span>↗</span></a>
+          <a class="button button-quiet" href="#galeri"><span class="play-icon">▶</span> Lihat tampilannya</a>
+        </div>
+        <div class="hero-meta">
+          <span><b class="meta-dot"></b> Open source · GPL-3.0</span>
+          <span><b>⌘</b> Dibuat untuk Hyprland</span>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="preview-window glass">
+          <div class="preview-chrome"><div class="window-dots"><i></i><i></i><i></i></div><span>MIKASAUI / DESKTOP PREVIEW</span><span class="preview-live"><b></b> LIVE PREVIEW</span></div>
+          <button class="hero-image-button" data-lightbox="assets/screenshots/hero.png" data-caption="MikasaUI — desktop dan sidebar" aria-label="Perbesar screenshot desktop MikasaUI">
+            <img src="assets/screenshots/hero.png" alt="Desktop MikasaUI dengan bar atas, media pill, wallpaper Kuura dan sidebar frosted glass" fetchpriority="high">
+            <span class="image-zoom">↗ Perbesar</span>
+          </button>
+          <div class="preview-caption"><span><b>Kuura blue</b><small>Desktop · sidebar terbuka</small></span><span class="caption-resolution">1920 × 1080</span></div>
+        </div>
+        <div class="floating-pill media-pill"><span class="album-art"></span><span><b>Kuura</b><small>Claudio Constantini</small></span><span class="equalizer"><i></i><i></i><i></i><i></i></span></div>
+        <div class="floating-pill feature-pill"><span class="feature-pill-icon">✦</span><span><b>Dibuat terasa menyatu</b><small>Setiap panel satu bahasa visual</small></span></div>
+      </div>
+      <a class="scroll-cue" href="#fitur"><span></span> GULIR UNTUK MENJELAJAH</a>
+    </section>
+
+    <section class="intro-strip page-section" aria-label="Ringkasan MikasaUI">
+      <div><span class="strip-label">BUKAN SEKADAR DOTFILES</span><p>Shell desktop yang dirakit dengan perhatian pada <strong>detail, ritme, dan rasa.</strong></p></div>
+      <div class="strip-stats"><span><b>01</b><small>Bahasa visual</small></span><span><b>07</b><small>Halaman Settings</small></span><span><b>4K</b><small>Kuura wallpapers</small></span></div>
+    </section>
+
+    <section class="section page-section" id="fitur" aria-labelledby="features-title">
+      <div class="section-heading">
+        <div><div class="eyebrow">DIRANCANG UNTUK ALUR HARIAN</div><h2 id="features-title">Yang kamu butuhkan,<br><em>selalu dekat.</em></h2></div>
+        <p>MikasaUI bukan desktop environment baru. Ini setup Hyprland yang dikurasi dengan shell Quickshell, helper kecil, dan aplikasi yang tampil serasi.</p>
+      </div>
+      <div class="feature-layout">
+        <article class="feature-spotlight glass">
+          <div class="spotlight-copy"><span class="card-index">01 / CONTROL CENTER</span><h3>Kontrol cepat tanpa kehilangan fokus.</h3><p>Volume, brightness, media, capture, audio mode, dan notifikasi disusun dalam satu panel yang terasa ringan.</p><a href="#galeri" class="text-link">Jelajahi sidebar <span>→</span></a></div>
+          <button class="spotlight-image" data-lightbox="assets/screenshots/sidebar.png" data-caption="Sidebar — kontrol cepat dan notification center" aria-label="Perbesar screenshot sidebar"><img src="assets/screenshots/sidebar.png" alt="Panel sidebar MikasaUI menampilkan quick toggles, musik, slider volume, capture, dan notifikasi" loading="lazy"><span class="spotlight-glow"></span></button>
+          <div class="spotlight-decoration" aria-hidden="true">01</div>
+        </article>
+        <div class="feature-grid">
+          <article class="feature-card glass"><span class="feature-icon icon-blue">◷</span><span class="card-index">MUSIC · MPRIS</span><h3>Musik yang ikut bernapas.</h3><p>Artwork dan lirik tersinkron tampil di media pill. Mendukung Spotify, kew, dan player MPRIS lain.</p><span class="feature-foot">LOCAL .LRC + LRCLIB</span></article>
+          <article class="feature-card glass"><span class="feature-icon icon-mint">⌘</span><span class="card-index">SETTINGS · 7 PAGES</span><h3>Preferensi tersimpan.</h3><p>Kelola jaringan, Bluetooth, wallpaper, aksen, suara, daya, dan shell dari UI yang sama.</p><span class="feature-foot">NETWORK · PERSONALIZATION · MORE</span></article>
+          <article class="feature-card glass"><span class="feature-icon icon-rose">◉</span><span class="card-index">CAPTURE · RECORD</span><h3>Rekam, jeda, lanjut.</h3><p>Screenshot area atau layar penuh. Recording punya audio modes dan pill kontrol mengambang.</p><span class="feature-foot">SCREEN · SYSTEM · MIC · BOTH</span></article>
+          <article class="feature-card glass"><span class="feature-icon icon-amber">◐</span><span class="card-index">WORKSPACES · LUA</span><h3>Ruang kerja yang tertata.</h3><p>Hyprland Lua config, aturan jendela, workspace khusus, gesture, dan shortcut konsisten.</p><span class="feature-foot">HYPRLAND LUA PROVIDER</span></article>
+          <article class="feature-card feature-card-wide glass"><div><span class="feature-icon icon-lilac">✧</span><span class="card-index">PERSONALIZATION · KUURA 4K</span><h3>Suasana bisa berganti.</h3><p>Empat wallpaper Kuura 3840 × 2160 dan empat warna aksen siap dipilih di Settings.</p><div class="color-dots"><i></i><i></i><i></i><i></i><span>BLUE · MINT · ROSE · AMBER</span></div></div><div class="mini-wallpapers"><img src="assets/wallpapers/kuura-aurora-4k.jpg" alt="Wallpaper Kuura aurora" loading="lazy"><img src="assets/wallpapers/kuura-moonlit-4k.jpg" alt="Wallpaper Kuura moonlit" loading="lazy"><img src="assets/wallpapers/kuura-snowfall-4k.jpg" alt="Wallpaper Kuura snowfall" loading="lazy"></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section gallery-section page-section" id="galeri" aria-labelledby="gallery-title">
+      <div class="section-heading gallery-heading"><div><div class="eyebrow">LIHAT LEBIH DEKAT</div><h2 id="gallery-title">Satu shell.<br><em>Banyak momen kecil.</em></h2></div><div class="gallery-controls"><span>SCREENSHOTS · 06</span><div class="gallery-arrows"><button id="galleryPrev" aria-label="Gulir galeri ke kiri">←</button><button id="galleryNext" aria-label="Gulir galeri ke kanan">→</button></div></div></div>
+      <div class="gallery-track" id="galleryTrack">
+        <button class="gallery-card gallery-card-large" data-lightbox="assets/screenshots/settings.png" data-caption="Settings — personalisasi wallpaper dan warna aksen"><span class="gallery-image"><img src="assets/screenshots/settings.png" alt="MikasaUI Settings pada halaman personalisasi" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Settings</b><small>Personalisasi yang tersimpan</small><i>01</i></span></button>
+        <button class="gallery-card gallery-card-vertical" data-lightbox="assets/screenshots/sidebar.png" data-caption="Sidebar — quick settings dan notifikasi"><span class="gallery-image"><img src="assets/screenshots/sidebar.png" alt="Sidebar MikasaUI" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Sidebar</b><small>Kontrol di satu tempat</small><i>02</i></span></button>
+        <button class="gallery-card gallery-card-large" data-lightbox="assets/screenshots/quick-settings.png" data-caption="Quick settings — kontrol volume dan audio output"><span class="gallery-image"><img src="assets/screenshots/quick-settings.png" alt="Popup quick settings sound" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Quick settings</b><small>Popup yang dekat dengan bar</small><i>03</i></span></button>
+        <button class="gallery-card gallery-card-large" data-lightbox="assets/screenshots/launcher.png" data-caption="Fuzzel launcher — tema terminal yang serasi"><span class="gallery-image"><img src="assets/screenshots/launcher.png" alt="Fuzzel launcher dengan tema MikasaUI" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Launcher</b><small>Cepat, tenang, familiar</small><i>04</i></span></button>
+        <button class="gallery-card gallery-card-wide" data-lightbox="assets/screenshots/lock-screen.png" data-caption="Lock screen — wallpaper blur dan frosted login card"><span class="gallery-image"><img src="assets/screenshots/lock-screen.png" alt="Lock screen MikasaUI" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Lock screen</b><small>Transisi lembut sampai layar kunci</small><i>05</i></span></button>
+        <button class="gallery-card gallery-card-lyrics" data-lightbox="assets/screenshots/media-lyrics.png" data-caption="Media pill — lirik yang bergerak bersama musik"><span class="gallery-image"><img src="assets/screenshots/media-lyrics.png" alt="Media pill dengan lirik tersinkron" loading="lazy"><span class="gallery-open">↗</span></span><span class="gallery-label"><b>Media pill</b><small>Lirik ikut alur musik</small><i>06</i></span></button>
+      </div>
+      <div class="gallery-hint"><span></span> GESER UNTUK MELIHAT SEMUA</div>
+    </section>
+
+    <section class="install-section page-section" id="install" aria-labelledby="install-title">
+      <div class="install-heading"><div class="eyebrow">TIGA LANGKAH MENUJU DESKTOP BARU</div><h2 id="install-title">Siap memberi ruang<br>untuk <em>ritme baru?</em></h2><p>MikasaUI berjalan di Linux dengan Hyprland dan Quickshell. Mulai dari Arch Linux atau CachyOS, lalu sesuaikan dengan setup kamu.</p></div>
+      <div class="install-panel glass">
+        <div class="install-panel-top"><span><i class="terminal-dot"></i> TERMINAL</span><button class="copy-button" id="copyCommand" aria-label="Salin perintah instalasi"><span class="copy-icon">▣</span><span id="copyLabel">SALIN</span></button></div>
+        <pre><code><span class="cmd-muted">$</span> git clone <span class="cmd-url">https://github.com/nopvi/MikasaUI.git</span>
+<span class="cmd-muted">$</span> cd MikasaUI
+<span class="cmd-muted">$</span> ./install.sh</code></pre>
+        <div class="install-panel-bottom"><span><b>01</b> Clone repository</span><span><b>02</b> Jalankan installer</span><span><b>03</b> Login ulang ke Hyprland</span></div>
+      </div>
+      <div class="install-details">
+        <article class="install-detail"><span class="detail-number">01</span><div><h3>Pastikan fondasi siap.</h3><p>Hyprland dengan Lua config provider, Quickshell, Qt 6, kew, foot, dan fuzzel. Installer akan memeriksa dependency utama.</p><a href="https://github.com/nopvi/MikasaUI#requirements" target="_blank" rel="noreferrer">Lihat daftar dependency ↗</a></div></article>
+        <article class="install-detail"><span class="detail-number">02</span><div><h3>Coba dengan aman.</h3><p>Installer menyimpan backup sebelum menimpa konfigurasi. Gunakan dry run untuk melihat perubahan lebih dulu.</p><code>./install.sh --dry-run</code></div></article>
+        <article class="install-detail"><span class="detail-number">03</span><div><h3>Atur sesuai kebiasaan.</h3><p>Pilih aplikasi, shortcut, wallpaper, dan aksen. Override user tetap dipertahankan saat installer berjalan.</p><a href="https://github.com/nopvi/MikasaUI#configuration" target="_blank" rel="noreferrer">Baca dokumentasi lengkap ↗</a></div></article>
+      </div>
+      <div class="requirements glass"><span class="requirements-label">DIBANGUN DI ATAS</span><div><span>Hyprland</span><span>Quickshell</span><span>Wayland</span><span>kew</span><span>Qt 6</span><span>Arch · CachyOS</span></div><a href="https://github.com/nopvi/MikasaUI" target="_blank" rel="noreferrer">Lihat source ↗</a></div>
+    </section>
+
+    <section class="closing page-section">
+      <div class="closing-card glass"><div class="closing-mark">Λ</div><div><div class="eyebrow">BUKA SOURCE-NYA. BENTUK RUANGMU.</div><h2>Desktop-mu, <em>caramu.</em></h2><p>Fork, modifikasi, dan jadikan MikasaUI bagian dari ritme harianmu.</p></div><a class="button button-primary" href="https://github.com/nopvi/MikasaUI" target="_blank" rel="noreferrer">Buka repository <span>↗</span></a></div>
+    </section>
+  </main>
+
+  <footer class="footer page-section"><a href="#home" class="footer-brand"><span>Λ</span> MIKASAUI</a><span>Dirakit dengan teliti untuk desktop Linux.</span><div><a href="https://github.com/nopvi/MikasaUI/blob/main/LICENSE">GPL-3.0</a><a href="https://github.com/nopvi/MikasaUI/blob/main/CREDITS.md">Credits</a><a href="https://github.com/nopvi/MikasaUI">GitHub ↗</a></div><small>© <span id="year"></span> MikasaUI</small></footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Screenshot MikasaUI">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Tutup screenshot">×</button>
+    <figure><img id="lightboxImage" src="" alt=""><figcaption id="lightboxCaption"></figcaption></figure>
+  </dialog>
+</body>
+</html>

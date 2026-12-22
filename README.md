@@ -6,6 +6,8 @@ A blue-toned Hyprland desktop for Linux: a small custom Quickshell shell, matchi
 ![Compositor: Hyprland](https://img.shields.io/badge/compositor-Hyprland-4f8cc9)
 ![Shell: Quickshell](https://img.shields.io/badge/shell-Quickshell-5b9bd5)
 
+**Website:** [nopvi.github.io/MikasaUI](https://nopvi.github.io/MikasaUI/) · [Fiturnya](https://nopvi.github.io/MikasaUI/#fitur) · [Panduan instalasi](https://nopvi.github.io/MikasaUI/#install)
+
 ![MikasaUI desktop](assets/screenshots/hero.png)
 
 ## About
@@ -122,6 +124,18 @@ Useful options:
 2. Make sure `~/.local/bin` is in your `PATH`. The Hyprland environment config adds it automatically.
 3. If kew was used before, it may already have `~/.local/state/kew/kewstaterc` with its own theme selection. Run `kew theme kuura` and select the Kuura theme with the TrueColor colour mode in kew's settings; `kewrc` already points at `kuura` for fresh setups.
 4. Confirm your XDG directories with `xdg-user-dir PICTURES` and `xdg-user-dir VIDEOS`. Screenshots are written to the first and recordings to the second.
+
+## Website and GitHub Pages
+
+The Indonesian showcase site lives in `site/` and is deployed automatically by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) whenever the site, screenshots, wallpaper assets, or Pages workflow changes on `main`.
+
+To enable deployment for a fork, open **Settings → Pages**, set the build and deployment source to **GitHub Actions**, and push to `main` (or run **Deploy MikasaUI website** from the Actions tab). The published site is available at `https://<username>.github.io/<repository>/`.
+
+Build the static Pages artifact locally with:
+
+```bash
+./scripts/build-pages.sh /tmp/mikasa-pages
+```
 
 ## Usage
 
@@ -338,6 +352,7 @@ Choose a bundled Kuura wallpaper from **Settings → Personalization → Choose 
 ```text
 MikasaUI/
 ├── assets/screenshots/     # Screenshots used in this README
+├── site/                   # Indonesian GitHub Pages showcase
 ├── config/
 │   ├── fish/               # fish shell greeting (MikasaUI banner)
 │   ├── foot/               # Terminal themes
@@ -346,6 +361,7 @@ MikasaUI/
 │   ├── kew/                # kew layout and Kuura theme
 │   └── quickshell/ref/     # Custom Quickshell shell
 ├── scripts/                # Helper scripts installed to ~/.local/bin
+├── .github/workflows/      # Automatic GitHub Pages deployment
 ├── CREDITS.md              # Upstream projects and asset notes
 ├── install.sh              # Installer with backups and dependency checks
 ├── LICENSE                 # GPL-3.0
